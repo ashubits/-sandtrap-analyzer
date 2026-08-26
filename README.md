@@ -7,6 +7,19 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](#requirements)
 [![Status: Research Tool](https://img.shields.io/badge/status-research%20tool-orange.svg)](#-disclaimer--intended-use)
 
+> [!WARNING]
+> **Only ever run detonations inside an isolated, disposable environment —
+> a VM or dedicated sandbox host with no network path to anything you care
+> about, snapshotted so you can revert it after every run.**
+> SandTrap injects into and executes real malware. It performs genuine
+> process injection, cross-process memory access, and — with elevated
+> privileges — host-level harness steps (system clock changes, service
+> manipulation). None of this is sandboxed *by SandTrap itself*; the
+> isolation has to come from the environment you run it in.
+> **Never run this on your primary machine, a host with sensitive data or
+> credentials, or anything connected to a production network.** Take a VM
+> snapshot before every detonation and revert to it afterward.
+
 SandTrap detonates a Windows binary (`.exe`, `.dll`, `.ps1`, `.bat`, `.js`, …)
 in an isolated, disposable workspace, injects the real **CAPEv2 `capemon.dll`**
 hooking engine into the target process tree, and streams back genuinely
@@ -92,6 +105,11 @@ too late to capture anything useful, so SandTrap doesn't wait.
 
 ## Quick Start
 
+> [!IMPORTANT]
+> Before running `setup.bat` or detonating anything, confirm you are on an
+> **isolated VM/sandbox host**, not your regular machine. See the warning
+> above and [Disclaimer & Intended Use](#️-disclaimer--intended-use).
+
 ### Setup
 
 ```bat
@@ -171,14 +189,29 @@ sandtrap/
 
 ## ⚠️ Disclaimer & Intended Use
 
-SandTrap detonates real, potentially malicious binaries and performs
-genuine process injection, cross-process memory access, and (with elevated
-privileges) system-level harness steps. **Run it only inside a disposable
-VM or sandboxed host you're prepared to wipe — never on a machine you use
-for anything else.** This is a research/analysis tool for security
-professionals, malware analysts, and students studying dynamic analysis.
-You are responsible for how you use it and for complying with the law and
-any relevant policies in your environment.
+**Strict advice: run every detonation inside an isolated, disposable
+environment.** SandTrap detonates real, potentially malicious binaries and
+performs genuine process injection, cross-process memory access, and (with
+elevated privileges) system-level harness steps. It does not contain or
+neutralize what it runs — isolation is entirely on you, the operator. Before
+you detonate anything:
+
+- Use a **dedicated VM or sandbox host** — never your primary workstation,
+  never a machine with credentials, personal data, or access to anything
+  else you care about.
+- Keep it **network-isolated** (host-only/internal network, or fully
+  air-gapped) unless you specifically intend to observe C2/exfil behavior in
+  a controlled way — real samples will try to phone home.
+- **Snapshot the VM before every run and revert immediately after** —
+  detonated malware can persist (services, scheduled tasks, registry run
+  keys) beyond the SandTrap process's own lifetime.
+- Assume the host is **burned after a detonation** until reverted. Don't
+  reuse a post-detonation snapshot as a "clean" baseline.
+
+This is a research/analysis tool for security professionals, malware
+analysts, and students studying dynamic analysis. You are responsible for
+how you use it and for complying with the law and any relevant policies in
+your environment.
 
 ## Attribution
 
