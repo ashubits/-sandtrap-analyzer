@@ -213,6 +213,10 @@ analysts, and students studying dynamic analysis. You are responsible for
 how you use it and for complying with the law and any relevant policies in
 your environment.
 
+## Contributors
+
+- **Dr. Ashu Sharma**
+
 ## Attribution
 
 The API-hooking engine (`capemon.dll` / `analyzer.py` / the bundled YARA
