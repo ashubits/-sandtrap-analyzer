@@ -1,0 +1,3 @@
+"""
+Monitors package initialization.
+"""

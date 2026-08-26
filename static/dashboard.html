@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Agent - Polymorphic Multi-File Sandbox Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0d14;
+            --bg-secondary: #101522;
+            --bg-card: rgba(18, 24, 38, 0.75);
+            --bg-card-hover: rgba(26, 35, 55, 0.85);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-accent: rgba(0, 212, 255, 0.25);
+            --text-primary: #f0f4fc;
+            --text-secondary: #8b9bb4;
+            --text-muted: #53627a;
+            --accent-blue: #00d4ff;
+            --accent-green: #00e699;
+            --accent-purple: #9d4edd;
+            --accent-orange: #ff9e00;
+            --accent-red: #ff3366;
+            --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'Fira Code', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            line-height: 1.6;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(0, 212, 255, 0.04) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(157, 78, 221, 0.04) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        /* Top Header */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            background: rgba(16, 21, 34, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 0 16px rgba(0, 212, 255, 0.35);
+        }
+
+        .brand-title span { color: var(--accent-blue); }
+
+        .nav-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .sample-select {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-family: var(--font-main);
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .btn-action {
+            background: linear-gradient(135deg, #00b4d8, #0077b6);
+            color: #fff;
+            border: none;
+            padding: 0.5rem 1.15rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: all 0.2s;
+            box-shadow: 0 2px 10px rgba(0, 180, 216, 0.3);
+            text-decoration: none;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(0, 180, 216, 0.5);
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #00e699, #00a86b);
+            color: #071e16;
+            font-weight: 700;
+            box-shadow: 0 2px 10px rgba(0, 230, 153, 0.3);
+        }
+
+        .btn-clean {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .btn-clean:hover {
+            background: rgba(255, 51, 102, 0.15);
+            color: var(--accent-red);
+            border-color: rgba(255, 51, 102, 0.4);
+        }
+
+        .btn-vt {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            padding: 0.3rem 0.75rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.78rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-vt:hover {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 0 12px rgba(37, 99, 235, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .btn-copy {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-copy:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+        }
+
+        .badge-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(0, 230, 153, 0.1);
+            color: var(--accent-green);
+            border: 1px solid rgba(0, 230, 153, 0.3);
+            padding: 0.3rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 230, 153, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(0, 230, 153, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 230, 153, 0); }
+        }
+
+        /* Container */
+        .container {
+            max-width: 1440px;
+            margin: 1.5rem auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Executive Banner */
+        .banner {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .banner::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--accent-blue), var(--accent-purple));
+        }
+
+        .banner-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.25rem;
+        }
+
+        .target-meta h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .target-meta p {
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            margin-top: 0.35rem;
+        }
+
+        .target-hashes {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .verdict-pill {
+            padding: 0.5rem 1.25rem;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .verdict-clean {
+            background: rgba(0, 230, 153, 0.15);
+            color: var(--accent-green);
+            border: 1px solid rgba(0, 230, 153, 0.4);
+        }
+
+        .verdict-suspicious {
+            background: rgba(255, 158, 0, 0.15);
+            color: var(--accent-orange);
+            border: 1px solid rgba(255, 158, 0, 0.4);
+        }
+
+        /* Metric Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .stat-card {
+            background: rgba(10, 13, 20, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+        }
+
+        /* Tabs */
+        .tabs-header {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+            padding-bottom: 0.25rem;
+        }
+
+        .tab-btn {
+            background: transparent;
+            color: var(--text-secondary);
+            border: none;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px 8px 0 0;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .tab-btn.active {
+            color: var(--accent-blue);
+            background: rgba(0, 212, 255, 0.06);
+            border-bottom: 2px solid var(--accent-blue);
+        }
+
+        .tab-btn .tab-count {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            padding: 0.15rem 0.5rem;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-family: var(--font-mono);
+        }
+
+        .tab-pane {
+            display: none;
+            animation: fadeIn 0.25s ease-in-out;
+        }
+
+        .tab-pane.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards & Tables */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Search & Filter Bar */
+        .filter-bar {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 250px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.6rem 1rem;
+            border-radius: 6px;
+            font-family: var(--font-main);
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .pill-group { display: flex; gap: 0.5rem; }
+
+        .pill-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.4rem 0.85rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pill-btn.active, .pill-btn:hover {
+            background: var(--accent-blue);
+            color: #0a0d14;
+            border-color: var(--accent-blue);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            background: rgba(10, 13, 20, 0.6);
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .data-table td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            vertical-align: middle;
+        }
+
+        .data-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+        .badge-cat {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .cat-filesystem { background: rgba(0, 212, 255, 0.15); color: var(--accent-blue); }
+        .cat-registry { background: rgba(157, 78, 221, 0.15); color: var(--accent-purple); }
+        .cat-process { background: rgba(255, 158, 0, 0.15); color: var(--accent-orange); }
+        .cat-network { background: rgba(0, 230, 153, 0.15); color: var(--accent-green); }
+        .cat-system { background: rgba(255, 255, 255, 0.1); color: var(--text-primary); }
+
+        .api-name {
+            font-family: var(--font-mono);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .api-args {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            max-width: 500px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .terminal-box {
+            background: #07090e;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.25rem;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: #d1d5db;
+            max-height: 480px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            line-height: 1.5;
+        }
+
+        /* Screenshots Grid */
+        .shots-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .shot-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .shot-card:hover {
+            border-color: var(--accent-blue);
+            transform: scale(1.02);
+        }
+
+        .shot-img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: #000;
+            display: block;
+        }
+
+        .shot-meta {
+            padding: 0.75rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Dynamic Inspection Cards */
+        .pe-section-tag {
+            display: inline-block;
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--accent-blue);
+            border: 1px solid rgba(0, 212, 255, 0.25);
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            margin-right: 0.4rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .indicator-box {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .indicator-item {
+            background: rgba(10, 13, 20, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        /* ── Hierarchical Process Tree Styles ── */
+        .ptree-container {
+            padding: 0.5rem 0;
+            font-family: var(--font-mono);
+        }
+
+        .ptree-node {
+            position: relative;
+            margin-bottom: 0.6rem;
+            padding-left: 1.6rem;
+        }
+
+        .ptree-node::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 6px;
+            width: 14px;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .ptree-node::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 6px;
+            width: 1px;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .ptree-node:last-child::after {
+            height: 20px;
+        }
+
+        .ptree-card {
+            background: rgba(15, 20, 30, 0.85);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            transition: all 0.2s ease;
+        }
+
+        .ptree-card:hover {
+            border-color: var(--accent-blue);
+            background: rgba(20, 27, 40, 0.95);
+        }
+
+        .ptree-card.target-proc {
+            border-color: rgba(255, 71, 87, 0.7);
+            background: rgba(255, 71, 87, 0.08);
+            box-shadow: 0 0 15px rgba(255, 71, 87, 0.15);
+        }
+
+        .ptree-card.descendant-proc {
+            border-color: rgba(255, 170, 0, 0.6);
+            background: rgba(255, 170, 0, 0.06);
+        }
+
+        .ptree-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .ptree-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .ptree-expander {
+            cursor: pointer;
+            user-select: none;
+            font-size: 0.75rem;
+            color: var(--accent-blue);
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.25);
+            border-radius: 4px;
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .ptree-pname {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .ptree-badge {
+            font-size: 0.72rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .ptree-badge.badge-target {
+            background: rgba(255, 71, 87, 0.2);
+            color: var(--accent-red);
+            border: 1px solid rgba(255, 71, 87, 0.4);
+        }
+
+        .ptree-badge.badge-child {
+            background: rgba(255, 170, 0, 0.2);
+            color: var(--accent-orange);
+            border: 1px solid rgba(255, 170, 0, 0.4);
+        }
+
+        .ptree-badge.badge-system {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+        }
+
+        .ptree-meta-pills {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .ptree-cmdline {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 5px;
+            padding: 0.35rem 0.6rem;
+            font-size: 0.78rem;
+            color: var(--accent-green);
+            word-break: break-all;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .ptree-children {
+            margin-left: 0.5rem;
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            padding-left: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .ptree-children.collapsed {
+            display: none;
+        }
+
+        /* Lightbox & Upload Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .modal.open { display: flex; }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-accent);
+            border-radius: 12px;
+            max-width: 580px;
+            width: 100%;
+            padding: 2rem;
+            position: relative;
+            animation: modalPop 0.25s ease-out;
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 1.25rem;
+            right: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .upload-dropzone {
+            border: 2px dashed rgba(0, 212, 255, 0.35);
+            border-radius: 10px;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            background: rgba(10, 13, 20, 0.6);
+            cursor: pointer;
+            margin: 1.25rem 0;
+            transition: all 0.2s;
+        }
+
+        .upload-dropzone:hover, .upload-dropzone.dragover {
+            border-color: var(--accent-blue);
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        .upload-progress {
+            display: none;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(0, 212, 255, 0.08);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: var(--accent-blue);
+        }
+
+        .empty-box {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-muted);
+        }
+
+        /* ── BSON API Stream Log tab ─────────────────────────────────── */
+        .api-log-raw {
+            background: #07090e;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.25rem 1.5rem;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            color: #c9d1d9;
+            max-height: 420px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            line-height: 1.6;
+        }
+
+        .api-log-raw .log-header  { color: var(--accent-blue); font-weight: 700; }
+        .api-log-raw .log-call    { color: var(--accent-orange); font-weight: 600; }
+        .api-log-raw .log-section { color: var(--accent-purple); }
+        .api-log-raw .log-ok      { color: var(--accent-green); }
+
+        /* category stats bar */
+        .cat-stats-bar {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+        }
+        .cat-stat-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 0.3rem 0.85rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .cat-stat-pill:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+        .cat-stat-pill.active-filter { border-color: var(--accent-blue); background: rgba(0,212,255,0.12); color: var(--accent-blue); }
+        .cat-stat-pill .pill-num {
+            background: rgba(0,0,0,0.35);
+            padding: 0.05rem 0.45rem;
+            border-radius: 10px;
+            font-family: var(--font-mono);
+        }
+
+        /* expandable argument row */
+        .arg-row { display: none; }
+        .arg-row.open { display: table-row; }
+        .arg-cell {
+            background: rgba(0,0,0,0.3);
+            padding: 0.6rem 1rem 0.6rem 3rem !important;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        .arg-kv { display: grid; grid-template-columns: 220px 1fr; gap: 0.35rem; margin-bottom: 0.2rem; }
+        .arg-key { color: var(--accent-purple); }
+        .arg-val { color: var(--text-primary); word-break: break-all; }
+
+        .expand-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.75rem;
+            padding: 0 0.3rem;
+            transition: color 0.15s;
+        }
+        .expand-btn:hover { color: var(--accent-blue); }
+
+        /* pagination */
+        .pagination-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .page-info { color: var(--text-secondary); font-size: 0.85rem; }
+        .page-btns { display: flex; gap: 0.4rem; }
+        .page-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.35rem 0.85rem;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .page-btn:hover, .page-btn.active-page {
+            background: var(--accent-blue);
+            color: #0a0d14;
+            border-color: var(--accent-blue);
+        }
+        .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .btn-download {
+            background: rgba(0,230,153,0.1);
+            border: 1px solid rgba(0,230,153,0.3);
+            color: var(--accent-green);
+            padding: 0.4rem 0.9rem;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .btn-download:hover { background: rgba(0,230,153,0.2); border-color: var(--accent-green); }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <header class="navbar">
+        <div class="brand">
+            <div class="brand-icon">🛡️</div>
+            <div class="brand-title">Dynamic<span>Agent</span> Sandbox</div>
+        </div>
+        <div class="nav-controls">
+            <span class="badge-live"><span class="pulse-dot"></span> Host Telemetry Online</span>
+            <select id="sampleSelect" class="sample-select" onchange="loadSelectedReport()">
+                <option value="">Loading samples...</option>
+            </select>
+            <button class="btn-action" onclick="refreshCurrentReport()">🔄 Refresh</button>
+            <button class="btn-action btn-submit" onclick="openUploadModal()">📤 Submit Sample</button>
+            <button class="btn-action btn-clean" onclick="triggerClean()" title="Run clean.bat">🧹 Clean</button>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Executive Banner -->
+        <section class="banner">
+            <div class="banner-header">
+                <div class="target-meta">
+                    <h1 id="bannerSampleName">Loading target sample...</h1>
+                    <p id="bannerMetaDetails">Workspace: -- | Analyzed: --</p>
+                    <div class="target-hashes" id="bannerHashes">
+                        <span>Type: <strong id="bannerFileType" style="color: var(--accent-blue);">PE Executable</strong></span>
+                        <span style="margin-left: 0.5rem;">MD5: <strong id="bannerMD5" style="color: var(--text-primary);">--</strong></span>
+                        <a id="bannerVTSearch" href="#" target="_blank" class="btn-vt" style="display: none;">🛡️ VirusTotal Intel</a>
+                    </div>
+                </div>
+                <div id="verdictPill" class="verdict-pill verdict-clean">
+                    ✓ Clean / Controlled Execution
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Return Code</span>
+                    <span class="stat-value" id="statReturnCode">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Target PID</span>
+                    <span class="stat-value" id="statPID">--</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Win32 API Calls</span>
+                    <span class="stat-value" id="statAPICalls" style="color: var(--accent-blue);">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Dropped Files</span>
+                    <span class="stat-value" id="statDropped" style="color: var(--accent-orange);">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Screenshots</span>
+                    <span class="stat-value" id="statShots" style="color: var(--accent-green);">0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs (Dynamic) -->
+        <nav class="tabs-header">
+            <button class="tab-btn active" onclick="switchTab('tab-api')">⚡ Win32 API Calls <span class="tab-count" id="badgeAPICount">0</span></button>
+            <button class="tab-btn" id="tabBtnInspection" onclick="switchTab('tab-inspection')">🧩 File Inspection</button>
+            <button class="tab-btn" onclick="switchTab('tab-dropped')">📁 Dropped Artifacts <span class="tab-count" id="badgeDropCount">0</span></button>
+            <button class="tab-btn" onclick="switchTab('tab-network')">🌐 Network Connections <span class="tab-count" id="badgeNetCount">0</span></button>
+            <button class="tab-btn" onclick="switchTab('tab-console')">💻 Execution Output</button>
+            <button class="tab-btn" onclick="switchTab('tab-shots')">📸 Screenshots <span class="tab-count" id="badgeShotsCount">0</span></button>
+            <button class="tab-btn" onclick="switchTab('tab-processes')">🌲 Process Tree</button>
+            <button class="tab-btn" onclick="switchTab('tab-memory')">🧠 Memory &amp; Dumps</button>
+            <button class="tab-btn" id="tabBtnMemStrings" onclick="switchTab('tab-memstrings'); loadMemoryStrings()">🧵 Memory Strings <span class="tab-count" id="badgeMemStringsCount">0</span></button>
+            <button class="tab-btn" onclick="switchTab('tab-bsonlog'); loadAPILog()">🔴 BSON Stream Log <span class="tab-count" id="badgeBSONCount">─</span></button>
+            <button class="tab-btn" onclick="switchTab('tab-json')">{ } Raw JSON</button>
+        </nav>
+
+        <!-- 1. Win32 API Calls Tab -->
+        <section id="tab-api" class="tab-pane active">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">⚡ Intercepted Win32 API Call Sequence</div>
+                </div>
+
+                <div class="filter-bar">
+                    <input type="text" id="apiSearchInput" class="search-input" placeholder="🔍 Search by API name (e.g. NtCreateFile, InternetConnect)..." oninput="filterAPICalls()">
+                    <div class="pill-group">
+                        <button class="pill-btn active" onclick="filterCategory('all', this)">All</button>
+                        <button class="pill-btn" onclick="filterCategory('filesystem', this)">Filesystem</button>
+                        <button class="pill-btn" onclick="filterCategory('process', this)">Process</button>
+                        <button class="pill-btn" onclick="filterCategory('network', this)">Network</button>
+                        <button class="pill-btn" onclick="filterCategory('registry', this)">Registry</button>
+                        <button class="pill-btn" onclick="filterCategory('system', this)">System</button>
+                    </div>
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table class="data-table" id="apiTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;"></th>
+                                <th style="width: 50px;">#</th>
+                                <th style="width: 130px;">Category</th>
+                                <th style="width: 230px;">API Call</th>
+                                <th>Top Arguments</th>
+                                <th style="width: 90px;">Status</th>
+                                <th style="width: 80px;">PID</th>
+                                <th style="width: 155px;">Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="apiTableBody">
+                            <tr><td colspan="8" class="empty-box">Loading API logs...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Dynamic File-Type Inspection Tab -->
+        <section id="tab-inspection" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title" id="inspectionCardTitle">🧩 Dynamic File Type Inspection</div>
+                </div>
+                <div id="inspectionContent">
+                    <div class="empty-box">Loading file inspection metadata...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Dropped Files Tab -->
+        <section id="tab-dropped" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📁 Dropped Payloads & Quarantined Files</div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>File Name</th>
+                                <th>Category</th>
+                                <th>File Size</th>
+                                <th>MD5 Hash</th>
+                                <th>VirusTotal Search</th>
+                                <th>Quarantine Path</th>
+                            </tr>
+                        </thead>
+                        <tbody id="droppedTableBody">
+                            <tr><td colspan="6" class="empty-box">No dropped files detected.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Network Tab -->
+        <section id="tab-network" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">🌐 Active Network Sockets & Telemetry</div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Proto</th>
+                                <th>Local Address</th>
+                                <th>Foreign Address</th>
+                                <th>State</th>
+                                <th>PID</th>
+                                <th>VirusTotal Threat Intel</th>
+                            </tr>
+                        </thead>
+                        <tbody id="networkTableBody">
+                            <tr><td colspan="6" class="empty-box">Loading network telemetry...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Console Output Tab -->
+        <section id="tab-console" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">💻 Execution Standard Output (stdout / stderr)</div>
+                </div>
+                <div class="terminal-box" id="consoleOutput">Loading console stream...</div>
+            </div>
+        </section>
+
+        <!-- 6. Screenshots Tab -->
+        <section id="tab-shots" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📸 Desktop Frame Capture Gallery</div>
+                </div>
+                <div class="shots-grid" id="shotsGrid">
+                    <div class="empty-box">No screenshot frames captured.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. Process Tree Tab -->
+        <section id="tab-processes" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">🌲 Detonated Sample Process Tree &amp; Spawned Subprocesses</div>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <span id="procMetaInfo" style="font-size: 0.8rem; color: var(--text-muted);">1 target process</span>
+                        <button class="btn-download" onclick="expandAllProcessNodes(true)">➕ Expand All</button>
+                        <button class="btn-download" onclick="expandAllProcessNodes(false)">➖ Collapse All</button>
+                    </div>
+                </div>
+
+                <!-- Live Search -->
+                <div class="filter-bar">
+                    <input type="text" id="procSearchInput" class="search-input" placeholder="🔍 Search sample process tree (name, PID, command line)..." oninput="renderProcessView()">
+                </div>
+
+                <!-- Hierarchical Process Tree View -->
+                <div id="procTreeContainer" class="ptree-container" style="max-height: 600px; overflow-y: auto; padding-right: 0.5rem;">
+                    <div class="empty-box">Loading sample process tree...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. Memory & Dumps Tab -->
+        <section id="tab-memory" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">🧠 Memory Metrics &amp; MiniDump Artifacts</div>
+                </div>
+
+                <!-- Memory stats cards -->
+                <div class="stats-grid" id="memoryStatsGrid" style="margin-bottom: 1.5rem;">
+                    <div class="stat-card">
+                        <span class="stat-label">Physical RAM Used</span>
+                        <span class="stat-value" id="memStatUsed" style="color: var(--accent-blue);">--</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Available RAM</span>
+                        <span class="stat-value" id="memStatAvail" style="color: var(--accent-green);">--</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Total System RAM</span>
+                        <span class="stat-value" id="memStatTotal">--</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">MiniDumps Captured</span>
+                        <span class="stat-value" id="memStatDumps" style="color: var(--accent-purple);">0</span>
+                    </div>
+                </div>
+
+                <!-- Memory dumps table -->
+                <div class="card-title" style="margin-bottom: 0.75rem; font-size: 1rem;">💾 Process Memory MiniDump Files (.dmp)</div>
+                <div style="overflow-x: auto; margin-bottom: 1.5rem;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Dump Filename</th>
+                                <th>File Size</th>
+                                <th>MD5 Hash</th>
+                                <th>Download Artifact</th>
+                            </tr>
+                        </thead>
+                        <tbody id="memoryDumpsTableBody">
+                            <tr><td colspan="4" class="empty-box">No memory dumps recorded.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card-title" style="margin-bottom: 0.5rem; font-size: 0.95rem;">📊 Raw Memory Telemetry Metrics</div>
+                <div class="terminal-box" id="memoryInfo" style="max-height: 250px;">Loading memory metrics...</div>
+            </div>
+        </section>
+
+        <!-- 9. Memory Strings Tab -->
+        <section id="tab-memstrings" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">🧵 Extracted Memory Strings <span style="font-size:0.8rem;color:var(--text-muted);font-weight:400;">(tools/strings64.exe + script_static_analysis.py)</span></div>
+                    <div style="display:flex;gap:0.6rem;align-items:center;">
+                        <span id="memStringsMeta" style="font-size:0.8rem;color:var(--text-muted);">─</span>
+                        <button class="btn-download" onclick="downloadMemoryStringsText()">⬇ Download Raw Strings</button>
+                        <button class="btn-download" style="background:rgba(0,212,255,0.1);border-color:rgba(0,212,255,0.3);color:var(--accent-blue);" onclick="downloadMemoryStringsJSON()">⬇ Download JSON</button>
+                        <button class="btn-action" style="padding:0.4rem 0.9rem;font-size:0.82rem;" onclick="loadMemoryStrings()">🔄 Refresh</button>
+                    </div>
+                </div>
+
+                <!-- Category stats pills -->
+                <div class="cat-stats-bar" id="memStringsCatBar"></div>
+
+                <!-- Filter and Search Bar -->
+                <div class="filter-bar">
+                    <input type="text" id="memStringsSearchInput" class="search-input" placeholder="🔍 Search memory strings (e.g. .dll, http, cmd, reg, C:\...)..." oninput="renderMemoryStringsTable()">
+                    <div class="pill-group" id="memStringsFilterPills">
+                        <button class="pill-btn active" onclick="setMemStringsCat('all', this)">All</button>
+                        <button class="pill-btn" onclick="setMemStringsCat('iocs', this)">🌐 IOCs</button>
+                        <button class="pill-btn" onclick="setMemStringsCat('paths', this)">📁 Paths</button>
+                        <button class="pill-btn" onclick="setMemStringsCat('dlls', this)">🧩 DLLs &amp; Modules</button>
+                        <button class="pill-btn" onclick="setMemStringsCat('registry', this)">🗝️ Registry</button>
+                        <button class="pill-btn" onclick="setMemStringsCat('commands', this)">⚡ Commands</button>
+                        <button class="pill-btn" onclick="setMemStringsCat('apis', this)">⚙️ Win32 APIs</button>
+                    </div>
+                </div>
+
+                <!-- Memory Strings Table -->
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">#</th>
+                                <th style="width: 140px;">Category</th>
+                                <th>Extracted Memory String</th>
+                                <th style="width: 90px; text-align: center;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="memStringsTableBody">
+                            <tr><td colspan="4" class="empty-box">Click tab to load memory dump strings...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination-bar" id="memStringsPager"></div>
+            </div>
+        </section>
+
+        <!-- 10. BSON API Stream Log Tab -->
+        <section id="tab-bsonlog" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">🔴 BSON API Stream Log <span style="font-size:0.8rem;color:var(--text-muted);font-weight:400;">(logs/api.log — live CAPE ResultServer port 2042)</span></div>
+                    <div style="display:flex;gap:0.6rem;align-items:center;">
+                        <span id="bsonLogMeta" style="font-size:0.8rem;color:var(--text-muted);">─</span>
+                        <button class="btn-download" onclick="downloadAPILog()">⬇ Download api.log</button>
+                        <button class="btn-download" style="background:rgba(0,212,255,0.1);border-color:rgba(0,212,255,0.3);color:var(--accent-blue);" onclick="downloadAPIJSON()">⬇ Download JSON</button>
+                        <button class="btn-action" style="padding:0.4rem 0.9rem;font-size:0.82rem;" onclick="loadAPILog()">🔄 Refresh</button>
+                    </div>
+                </div>
+
+                <!-- Category stats pills -->
+                <div class="cat-stats-bar" id="bsonCatBar"></div>
+
+                <!-- Structured table view -->
+                <div id="bsonTableWrap">
+                    <div class="filter-bar">
+                        <input type="text" id="bsonSearchInput" class="search-input" placeholder="🔍 Search API name or argument value..." oninput="renderBSONTable()">
+                        <div class="pill-group">
+                            <button class="pill-btn active" id="bsonFilterAll" onclick="setBsonCat('all',this)">All</button>
+                            <button class="pill-btn" onclick="setBsonCat('filesystem',this)">Filesystem</button>
+                            <button class="pill-btn" onclick="setBsonCat('process',this)">Process</button>
+                            <button class="pill-btn" onclick="setBsonCat('network',this)">Network</button>
+                            <button class="pill-btn" onclick="setBsonCat('registry',this)">Registry</button>
+                            <button class="pill-btn" onclick="setBsonCat('system',this)">System</button>
+                        </div>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:36px;"></th>
+                                    <th style="width:50px;">#</th>
+                                    <th style="width:120px;">Category</th>
+                                    <th style="width:220px;">API Call</th>
+                                    <th>Arguments</th>
+                                    <th style="width:80px;">Status</th>
+                                    <th style="width:70px;">PID</th>
+                                    <th style="width:155px;">Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bsonTableBody">
+                                <tr><td colspan="8" class="empty-box">Click tab to load BSON stream log...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination-bar" id="bsonPager"></div>
+                </div>
+
+                <!-- Raw log viewer -->
+                <div style="margin-top:1.5rem;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+                        <span style="font-size:0.9rem;font-weight:600;color:var(--text-secondary);">📄 Raw api.log Output</span>
+                        <button class="btn-copy" onclick="copyRawLog()" style="font-size:0.8rem;padding:0.3rem 0.75rem;">📋 Copy</button>
+                    </div>
+                    <div class="api-log-raw" id="bsonRawLog">Loading raw BSON stream log...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 10. Raw JSON Tab -->
+        <section id="tab-json" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">{ } Complete Analysis JSON Report</div>
+                </div>
+                <div class="terminal-box" id="rawJson">Loading raw JSON...</div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Upload & Detonate Modal -->
+    <div id="uploadModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeUploadModal()">&times;</span>
+            <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                📤 Submit Sample for Dynamic Detonation
+            </h2>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">
+                Select or drag & drop any Windows executable, script, or installer (.exe, .dll, .bat, .ps1, .vbs, .js, .msi)
+            </p>
+
+            <div class="upload-dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+                <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📁</div>
+                <div id="dropzoneText" style="font-weight: 600; color: var(--text-primary);">Click or Drag & Drop Any Sample</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.35rem;">.exe, .dll, .bat, .ps1, .vbs, .js, .hta, .msi, .doc, .pdf</div>
+                <input type="file" id="fileInput" style="display: none;" onchange="handleFileSelected(event)">
+            </div>
+
+            <div style="margin-bottom: 1.5rem; font-size: 0.9rem; color: var(--text-secondary);">
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="checkbox" id="cleanCheckbox" checked style="accent-color: var(--accent-green); width: 16px; height: 16px;">
+                    <span>🧹 Run <strong>clean.bat</strong> before detonation (clean previous samples & logs)</span>
+                </label>
+            </div>
+
+            <button id="btnStartUpload" class="btn-action btn-submit" style="width: 100%; justify-content: center; padding: 0.75rem;" onclick="submitSample()">
+                ⚡ Upload & Run Detonation
+            </button>
+
+            <div class="upload-progress" id="uploadProgressBox">
+                <div id="progressStep">⏳ Ready...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Modal Lightbox -->
+    <div id="imageModal" class="modal" onclick="closeModal()">
+        <span class="close-modal">&times;</span>
+        <img id="modalImg" class="modal-content" src="" alt="Screenshot Fullscreen" style="max-width: 90%; max-height: 90%; background: #000;">
+    </div>
+
+    <script>
+        let currentReportData = null;
+        let activeCategory = 'all';
+        let selectedFile = null;
+
+        async function initDashboard() {
+            try {
+                const resp = await fetch('/api/reports');
+                const data = await resp.json();
+                const select = document.getElementById('sampleSelect');
+                select.innerHTML = '';
+
+                if (data.reports && data.reports.length > 0) {
+                    data.reports.forEach((item) => {
+                        const opt = document.createElement('option');
+                        const md5Val = item.md5 && item.md5 !== '--' ? item.md5 : '';
+                        opt.value = md5Val || item.sample;
+                        opt.dataset.sample = item.sample;
+                        opt.dataset.md5 = md5Val;
+                        const label = md5Val ? `${item.sample} [${md5Val.substring(0, 8)}...]` : item.sample;
+                        opt.textContent = label;
+                        select.appendChild(opt);
+                    });
+                    loadSelectedReport();
+                } else {
+                    select.innerHTML = '<option value="">No reports found</option>';
+                    document.getElementById('bannerSampleName').textContent = "No analysis reports in ./reports. Click 'Submit Sample' to analyze a file.";
+                }
+            } catch (err) {
+                console.error("Failed to load reports:", err);
+            }
+        }
+
+        async function loadSelectedReport() {
+            const select = document.getElementById('sampleSelect');
+            const val = select.value;
+            if (!val) return;
+
+            const selectedOpt = select.options[select.selectedIndex];
+            const sampleName = selectedOpt ? (selectedOpt.dataset.sample || val) : val;
+            const md5Val = selectedOpt ? selectedOpt.dataset.md5 : '';
+            const qp = md5Val ? `md5=${encodeURIComponent(md5Val)}&sample=${encodeURIComponent(sampleName)}` : `sample=${encodeURIComponent(sampleName)}`;
+
+            try {
+                const resp = await fetch(`/api/report?${qp}`);
+                const data = await resp.json();
+                currentReportData = data;
+                renderReport(data);
+            } catch (err) {
+                console.error("Error loading report:", err);
+            }
+        }
+
+        function refreshCurrentReport() {
+            initDashboard();
+        }
+
+        function renderReport(data) {
+            const report = data.report || {};
+            const apiCalls = data.api_calls || [];
+            const execResp = report.execution_api_response || {};
+            const sampleHashes = report.sample_hashes || {};
+            const inspection = report.file_inspection || {};
+
+            const sampleName = report.sample || "Sample Analysis";
+            const ext = sampleName.split('.').pop().toLowerCase();
+
+            // 1. Executive Banner
+            document.getElementById('bannerSampleName').textContent = sampleName;
+            document.getElementById('bannerMetaDetails').textContent = `Workspace: ${report.workspace || 'Local Sandbox'} | Target: ${sampleName}`;
+            document.getElementById('bannerFileType').textContent = ext.toUpperCase() + " File";
+
+            if (sampleHashes.md5 && sampleHashes.md5 !== '--') {
+                document.getElementById('bannerMD5').textContent = sampleHashes.md5;
+                const vtBtn = document.getElementById('bannerVTSearch');
+                vtBtn.href = `https://www.virustotal.com/gui/search/${sampleHashes.md5}`;
+                vtBtn.style.display = 'inline-flex';
+            } else {
+                document.getElementById('bannerMD5').textContent = '--';
+                document.getElementById('bannerVTSearch').style.display = 'none';
+            }
+
+            // Verdict
+            const verdictPill = document.getElementById('verdictPill');
+            const dropList = report.dropped_artifacts || report.drop_files || [];
+            if (dropList.length > 0) {
+                verdictPill.className = 'verdict-pill verdict-suspicious';
+                verdictPill.innerHTML = '⚠️ Multi-Payload Dropper / Active Telemetry';
+            } else {
+                verdictPill.className = 'verdict-pill verdict-clean';
+                verdictPill.innerHTML = '✓ Monitored Execution Completed';
+            }
+
+            // Stats
+            document.getElementById('statReturnCode').textContent = execResp.returncode !== undefined ? execResp.returncode : (report.return_code !== undefined ? report.return_code : 0);
+            const discoveredPid = report.target_pid || execResp.pid || (data.process_tree && data.process_tree.target_pid);
+            document.getElementById('statPID').textContent = discoveredPid || '--';
+            document.getElementById('statAPICalls').textContent = apiCalls.length;
+            document.getElementById('statDropped').textContent = dropList.length;
+            document.getElementById('statShots').textContent = (report.shots_files || []).length;
+
+            // Badges
+            document.getElementById('badgeAPICount').textContent = apiCalls.length;
+            document.getElementById('badgeDropCount').textContent = dropList.length;
+            document.getElementById('badgeShotsCount').textContent = (report.shots_files || []).length;
+            document.getElementById('badgeNetCount').textContent = (data.network || []).length;
+
+            // 2. Win32 API Table
+            renderAPITable(apiCalls);
+
+            // 3. Dynamic File-Type Specific View
+            renderDynamicInspection(ext, inspection, sampleName);
+
+            // 4. Dropped Files Table with MD5 and VirusTotal
+            const dropBody = document.getElementById('droppedTableBody');
+            dropBody.innerHTML = '';
+            const droppedArtifacts = report.dropped_artifacts || [];
+
+            if (droppedArtifacts.length > 0) {
+                droppedArtifacts.forEach(item => {
+                    const fname = item.name || item;
+                    const md5 = item.md5 || '--';
+                    const size = item.size ? `${(item.size / 1024).toFixed(1)} KB` : '--';
+                    const vtUrl = item.vt_url || (md5 !== '--' ? `https://www.virustotal.com/gui/search/${md5}` : `https://www.virustotal.com/gui/search/${fname}`);
+
+                    const fext = fname.split('.').pop().toLowerCase();
+                    let cat = "Generic File";
+                    if (fext === "exe" || fext === "dll") cat = "Binary Executable";
+                    else if (fext === "ps1" || fext === "bat") cat = "Script";
+                    else if (fext === "doc" || fext === "txt") cat = "Document";
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-family: var(--font-mono); font-weight: 600; color: var(--accent-orange);">${fname}</td>
+                        <td><span class="badge-cat cat-process">${cat}</span></td>
+                        <td style="font-family: var(--font-mono); color: var(--text-secondary);">${size}</td>
+                        <td style="font-family: var(--font-mono);">
+                            <span style="color: var(--accent-blue);">${md5}</span>
+                            ${md5 !== '--' ? `<button class="btn-copy" onclick="copyText('${md5}')" title="Copy MD5">📋</button>` : ''}
+                        </td>
+                        <td>
+                            <a href="${vtUrl}" target="_blank" class="btn-vt" title="Search ${fname} on VirusTotal">
+                                🛡️ VirusTotal Search
+                            </a>
+                        </td>
+                        <td style="font-family: var(--font-mono); color: var(--text-secondary); font-size: 0.8rem;">${report.workspace || ''}\\drop\\${fname}</td>
+                    `;
+                    dropBody.appendChild(tr);
+                });
+            } else {
+                dropBody.innerHTML = '<tr><td colspan="6" class="empty-box">No dropped files detected during detonation.</td></tr>';
+            }
+
+            // 5. Network Connections Table with VirusTotal
+            const netBody = document.getElementById('networkTableBody');
+            netBody.innerHTML = '';
+            if (data.network && data.network.length > 0) {
+                data.network.slice(0, 100).forEach(conn => {
+                    const foreign = conn.foreign_address || '--';
+                    const ip = foreign.split(':')[0];
+                    const vtUrl = conn.vt_url || (ip && !['*', '0.0.0.0', '127.0.0.1', '::', 'localhost', '--'].includes(ip) ? `https://www.virustotal.com/gui/search/${ip}` : '');
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><span class="badge-cat cat-network">${conn.proto || 'TCP'}</span></td>
+                        <td style="font-family: var(--font-mono);">${conn.local_address || '--'}</td>
+                        <td style="font-family: var(--font-mono); font-weight: 600;">${foreign}</td>
+                        <td><span style="color: var(--accent-blue);">${conn.state || 'LISTEN'}</span></td>
+                        <td style="font-family: var(--font-mono);">${conn.pid || '--'}</td>
+                        <td>
+                            ${vtUrl ? `
+                                <a href="${vtUrl}" target="_blank" class="btn-vt" title="Search ${ip} on VirusTotal">
+                                    🌐 Search IP on VT
+                                </a>
+                            ` : `<span style="color: var(--text-muted); font-size: 0.8rem;">Local / Loopback</span>`}
+                        </td>
+                    `;
+                    netBody.appendChild(tr);
+                });
+            } else {
+                netBody.innerHTML = '<tr><td colspan="6" class="empty-box">No active network connections recorded.</td></tr>';
+            }
+
+            // 6. Console Output
+            let stdout = execResp.stdout || "(No stdout captured)";
+            if (execResp.stderr) stdout += "\n=== STDERR ===\n" + execResp.stderr;
+            document.getElementById('consoleOutput').textContent = stdout;
+
+            // 7. Screenshots
+            const shotsGrid = document.getElementById('shotsGrid');
+            shotsGrid.innerHTML = '';
+            if (report.shots_files && report.shots_files.length > 0) {
+                report.shots_files.forEach(shotName => {
+                    const card = document.createElement('div');
+                    card.className = 'shot-card';
+                    card.onclick = () => openModal(`/api/shot?sample=${encodeURIComponent(report.sample)}&name=${encodeURIComponent(shotName)}`);
+                    card.innerHTML = `
+                        <img class="shot-img" src="/api/shot?sample=${encodeURIComponent(report.sample)}&name=${encodeURIComponent(shotName)}" alt="${shotName}">
+                        <div class="shot-meta">
+                            <span>${shotName}</span>
+                            <span style="color: var(--accent-blue);">🔍 Click to Zoom</span>
+                        </div>
+                    `;
+                    shotsGrid.appendChild(card);
+                });
+            } else {
+                shotsGrid.innerHTML = '<div class="empty-box">No screenshot frames captured during detonation.</div>';
+            }
+
+            // 8. Hierarchical Process Tree Snapshot
+            currentProcessList = data.processes || (report.monitors && report.monitors.processes) || [];
+            const targetPid = execResp.pid || (report.monitors && report.monitors.execution_response && report.monitors.execution_response.pid);
+            currentProcessTree = data.process_tree || (report.monitors && report.monitors.process_tree) || buildClientProcessHierarchy(currentProcessList, targetPid);
+            
+            const metaInfoEl = document.getElementById('procMetaInfo');
+            if (metaInfoEl) {
+                metaInfoEl.textContent = `${currentProcessList.length} active processes`;
+            }
+            renderProcessView();
+
+            // 9. Memory Metrics & MiniDumps Table
+            const memData = data.memory || report.memory || (report.monitors && report.monitors.memory_metrics) || {};
+            const vmem = memData.virtual_memory || {};
+            const dumpsList = memData.memory_dumps || [];
+            
+            // If memory_dumps not structured, check memory_files
+            const memoryFiles = report.memory_files || [];
+            const effectiveDumps = dumpsList.length > 0 ? dumpsList : memoryFiles.filter(f => f.endsWith('.dmp')).map(f => ({
+                filename: f,
+                size_formatted: '--',
+                md5: '--',
+                download_url: `/api/dump?sample=${encodeURIComponent(sampleName)}&name=${encodeURIComponent(f)}`
+            }));
+
+            document.getElementById('memStatUsed').textContent = vmem.percent ? `${vmem.percent}%` : '--';
+            document.getElementById('memStatAvail').textContent = vmem.available ? `${(vmem.available / 1073741824).toFixed(1)} GB` : '--';
+            document.getElementById('memStatTotal').textContent = vmem.total ? `${(vmem.total / 1073741824).toFixed(1)} GB` : '--';
+            document.getElementById('memStatDumps').textContent = effectiveDumps.length;
+
+            const memDumpsBody = document.getElementById('memoryDumpsTableBody');
+            memDumpsBody.innerHTML = '';
+            if (effectiveDumps.length > 0) {
+                effectiveDumps.forEach(d => {
+                    const fname = d.filename || d;
+                    const durl = d.download_url || `/api/dump?sample=${encodeURIComponent(sampleName)}&name=${encodeURIComponent(fname)}`;
+                    const md5 = d.md5 || '--';
+                    const sizeStr = d.size_formatted || (d.size ? `${(d.size/1024).toFixed(1)} KB` : '--');
+                    
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-family: var(--font-mono); font-weight: 600; color: var(--accent-purple);">
+                            💾 ${fname}
+                        </td>
+                        <td style="font-family: var(--font-mono); color: var(--text-secondary);">${sizeStr}</td>
+                        <td style="font-family: var(--font-mono);">
+                            <span style="color: var(--accent-blue);">${md5}</span>
+                            ${md5 !== '--' ? `<button class="btn-copy" onclick="copyText('${md5}')" title="Copy MD5">📋</button>` : ''}
+                        </td>
+                        <td>
+                            <a href="${durl}" download="${fname}" class="btn-download" style="padding: 0.25rem 0.75rem; font-size: 0.78rem;">
+                                ⬇ Download .dmp
+                            </a>
+                        </td>
+                    `;
+                    memDumpsBody.appendChild(tr);
+                });
+            } else {
+                memDumpsBody.innerHTML = '<tr><td colspan="4" class="empty-box">No process memory dumps (.dmp) recorded for this session.</td></tr>';
+            }
+
+            // 10. Memory Strings Tab Badge
+            const memStrings = data.memory_strings || report.memory_strings || (report.monitors && report.monitors.memory_strings) || (memData && memData.memory_strings) || {};
+            const stringsSummary = memStrings.summary || {};
+            const totalStrings = stringsSummary.total_strings_count || (memStrings.all_strings ? memStrings.all_strings.length : 0);
+            const badgeEl = document.getElementById('badgeMemStringsCount');
+            if (badgeEl) badgeEl.textContent = totalStrings;
+            memStringsData = memStrings;
+
+            document.getElementById('memoryInfo').textContent = JSON.stringify(memData, null, 4);
+            document.getElementById('rawJson').textContent = JSON.stringify(data, null, 4);
+        }
+
+        function renderDynamicInspection(ext, inspection, sampleName) {
+            const container = document.getElementById('inspectionContent');
+            const title = document.getElementById('inspectionCardTitle');
+            const tabBtn = document.getElementById('tabBtnInspection');
+            const details = inspection.details || {};
+
+            if (ext === 'exe' || ext === 'dll' || ext === 'scr') {
+                tabBtn.innerHTML = '🧩 PE Binary Analysis';
+                title.innerHTML = `🧩 Portable Executable (PE) Analysis: <code>${sampleName}</code>`;
+
+                const sectionsHtml = (details.detected_sections || ['.text', '.data', '.rsrc']).map(s => 
+                    `<span class="pe-section-tag">${s}</span>`
+                ).join('');
+
+                container.innerHTML = `
+                    <div class="indicator-box">
+                        <div class="indicator-item">
+                            <span class="stat-label">PE Architecture</span>
+                            <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-blue); margin-top: 0.25rem;">
+                                ${details.architecture || 'x64 (AMD64 / 64-bit)'}
+                            </div>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="stat-label">Subsystem</span>
+                            <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-green); margin-top: 0.25rem;">
+                                ${details.subsystem || 'Windows GUI / Console'}
+                            </div>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="stat-label">Runtime / Framework</span>
+                            <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-purple); margin-top: 0.25rem;">
+                                ${details.is_dotnet ? '.NET Managed Assembly' : 'Native C/C++ PE Binary'}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1.25rem;">
+                        <span class="stat-label" style="display: block; margin-bottom: 0.5rem;">Detected PE Section Headers:</span>
+                        <div>${sectionsHtml}</div>
+                    </div>
+                `;
+            } else if (['ps1', 'bat', 'cmd', 'vbs', 'js', 'hta', 'py'].includes(ext)) {
+                tabBtn.innerHTML = '📜 Script Inspector';
+                title.innerHTML = `📜 Script Code & Obfuscation Inspector: <code>${sampleName}</code>`;
+
+                const ind = details.indicators || {};
+                container.innerHTML = `
+                    <div class="indicator-box">
+                        <div class="indicator-item">
+                            <span class="stat-label">Script Language</span>
+                            <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-orange); margin-top: 0.25rem;">
+                                ${details.script_type || ext.toUpperCase() + ' Script'}
+                            </div>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="stat-label">Lines of Code</span>
+                            <div style="font-size: 1.1rem; font-weight: 600; color: var(--text-primary); margin-top: 0.25rem;">
+                                ${details.line_count || 0} lines (${details.char_count || 0} bytes)
+                            </div>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="stat-label">Heuristic Detection</span>
+                            <div style="font-size: 0.95rem; font-weight: 600; margin-top: 0.25rem;">
+                                ${ind.base64_encoded_strings ? '⚠️ Base64 Strings Present' : '✓ Normal Encoding'} | 
+                                ${ind.remote_download_c2_calls ? '⚠️ Remote Download Call' : '✓ No WebClient'}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem;">
+                        <span class="stat-label" style="display: block; margin-bottom: 0.5rem;">Source Code Preview:</span>
+                        <div class="terminal-box" style="max-height: 350px;">${escapeHtml(details.source_preview || '(Source preview unavailable)')}</div>
+                    </div>
+                `;
+            } else {
+                tabBtn.innerHTML = '📄 Document Container';
+                title.innerHTML = `📄 Document & Container Analysis: <code>${sampleName}</code>`;
+                container.innerHTML = `
+                    <div class="indicator-box">
+                        <div class="indicator-item">
+                            <span class="stat-label">Document Container Format</span>
+                            <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-green); margin-top: 0.25rem;">
+                                ${details.document_format || ext.toUpperCase() + ' Document'}
+                            </div>
+                        </div>
+                        <div class="indicator-item">
+                            <span class="stat-label">Macro Risk Profile</span>
+                            <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-orange); margin-top: 0.25rem;">
+                                ${details.macro_risk || 'Standard File Container'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function renderAPITable(calls) {
+            const tbody = document.getElementById('apiTableBody');
+            tbody.innerHTML = '';
+
+            const searchTerm = (document.getElementById('apiSearchInput').value || '').toLowerCase();
+
+            const filtered = calls.filter(call => {
+                const matchesCat = activeCategory === 'all' || (call.category || '').toLowerCase() === activeCategory;
+                const matchesSearch = !searchTerm || 
+                    (call.api || '').toLowerCase().includes(searchTerm) || 
+                    JSON.stringify(call.arguments || {}).toLowerCase().includes(searchTerm);
+                return matchesCat && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty-box">No matching API calls found.</td></tr>';
+                return;
+            }
+
+            filtered.forEach((call, idx) => {
+                const cat = (call.category || 'system').toLowerCase();
+                const rowId = `api-arg-${idx}`;
+                const args = call.arguments || {};
+                const argKeys = Object.keys(args);
+                const argPreview = argKeys.slice(0, 2).map(k => `${k}=${JSON.stringify(args[k])}`).join(', ');
+
+                const tr = document.createElement('tr');
+                tr.style.cursor = 'pointer';
+                tr.onclick = () => toggleArgRow(rowId);
+                tr.innerHTML = `
+                    <td style="text-align:center;">
+                        <button class="expand-btn" id="expand-${rowId}" title="Expand arguments">▶</button>
+                    </td>
+                    <td style="font-family: var(--font-mono); color: var(--text-muted);">${String(idx + 1).padStart(3, '0')}</td>
+                    <td><span class="badge-cat cat-${cat}">${call.category || 'system'}</span></td>
+                    <td class="api-name">${call.api || 'UnknownAPI'}</td>
+                    <td class="api-args" title="Click to expand all arguments">${escapeHtml(argPreview) || '<span style="color:var(--text-muted)">—</span>'}</td>
+                    <td><span style="color: var(--accent-green); font-weight: 600;">${call.status || 'SUCCESS'}</span></td>
+                    <td style="font-family: var(--font-mono); color: var(--text-muted);">${call.pid || '--'}</td>
+                    <td style="font-family: var(--font-mono); color: var(--text-muted); font-size: 0.8rem;">${call.timestamp || '--'}</td>
+                `;
+                tbody.appendChild(tr);
+
+                // Expandable argument detail row
+                const argRow = document.createElement('tr');
+                argRow.className = 'arg-row';
+                argRow.id = rowId;
+                const argHtml = argKeys.map(k => `
+                    <div class="arg-kv">
+                        <span class="arg-key">${escapeHtml(k)}</span>
+                        <span class="arg-val">${escapeHtml(String(args[k]))}</span>
+                    </div>`).join('');
+                argRow.innerHTML = `<td class="arg-cell" colspan="8">${argHtml || '<em style="color:var(--text-muted)">No arguments</em>'}</td>`;
+                tbody.appendChild(argRow);
+            });
+        }
+
+        function toggleArgRow(rowId) {
+            const row = document.getElementById(rowId);
+            const btn = document.getElementById('expand-' + rowId);
+            if (!row) return;
+            const open = row.classList.toggle('open');
+            if (btn) btn.textContent = open ? '▼' : '▶';
+        }
+
+        function filterAPICalls() {
+            if (currentReportData && currentReportData.api_calls) {
+                renderAPITable(currentReportData.api_calls);
+            }
+        }
+
+        function filterCategory(cat, btn) {
+            activeCategory = cat;
+            document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            filterAPICalls();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            const targetPane = document.getElementById(tabId);
+            if (targetPane) targetPane.classList.add('active');
+            if (event && event.currentTarget) event.currentTarget.classList.add('active');
+        }
+
+        /* ── Hierarchical Process Tree Controller ── */
+        let currentProcessList = [];
+        let currentProcessTree = null;
+        let currentProcViewMode = 'target_tree';
+
+        function buildClientProcessHierarchy(procs, targetPid) {
+            const byPid = {};
+            (procs || []).forEach(p => {
+                const pid = p.pid;
+                byPid[pid] = {
+                    pid: pid,
+                    ppid: p.ppid || 0,
+                    name: p.name || p.command || "Unknown",
+                    exe: p.exe || "",
+                    cmdline: p.cmdline || "",
+                    username: p.username || "",
+                    memory_rss_mb: p.memory_rss_mb || 0,
+                    status: p.status || "running",
+                    is_target: (targetPid && pid == targetPid),
+                    is_descendant: false,
+                    children: []
+                };
+            });
+
+            const roots = [];
+            Object.values(byPid).forEach(node => {
+                const ppid = node.ppid;
+                if (byPid[ppid] && ppid !== node.pid) {
+                    byPid[ppid].children.push(node);
+                } else {
+                    roots.push(node);
+                }
+            });
+
+            let targetSubtree = null;
+            if (targetPid && byPid[targetPid]) {
+                targetSubtree = byPid[targetPid];
+                targetSubtree.is_target = true;
+                function markDesc(n) {
+                    (n.children || []).forEach(c => {
+                        c.is_descendant = true;
+                        markDesc(c);
+                    });
+                }
+                markDesc(targetSubtree);
+            }
+
+            return {
+                total_processes: procs.length,
+                target_pid: targetPid,
+                target_subtree: targetSubtree,
+                tree: roots,
+                flat: procs
+            };
+        }
+
+        function setProcessViewMode(mode, btn) {
+            currentProcViewMode = mode;
+            document.querySelectorAll('#procViewModePills .pill-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+
+            const treeContainer = document.getElementById('procTreeContainer');
+            const tableContainer = document.getElementById('procTableContainer');
+            if (mode === 'flat_table') {
+                treeContainer.style.display = 'none';
+                tableContainer.style.display = 'block';
+            } else {
+                treeContainer.style.display = 'block';
+                tableContainer.style.display = 'none';
+            }
+            renderProcessView();
+        }
+
+        function renderProcessView() {
+            const search = (document.getElementById('procSearchInput').value || '').toLowerCase().trim();
+            const treeContainer = document.getElementById('procTreeContainer');
+            if (!treeContainer) return;
+
+            treeContainer.innerHTML = '';
+            let nodesToRender = [];
+
+            if (currentProcessTree) {
+                if (currentProcessTree.sample_tree && currentProcessTree.sample_tree.length > 0) {
+                    nodesToRender = currentProcessTree.sample_tree;
+                } else if (currentProcessTree.target_subtree) {
+                    nodesToRender = [currentProcessTree.target_subtree];
+                } else if (currentProcessTree.tree && currentProcessTree.tree.length > 0) {
+                    const targetNodes = [];
+                    function findTargetNodes(nodes) {
+                        (nodes || []).forEach(n => {
+                            if (n.is_target) targetNodes.push(n);
+                            else findTargetNodes(n.children);
+                        });
+                    }
+                    findTargetNodes(currentProcessTree.tree);
+                    nodesToRender = targetNodes.length > 0 ? targetNodes : [currentProcessTree.tree[0]];
+                }
+            }
+
+            if (!nodesToRender || nodesToRender.length === 0) {
+                treeContainer.innerHTML = `<div class="empty-box">No process tree recorded for this sample.</div>`;
+                return;
+            }
+
+            // Update meta count
+            let totalDesc = 0;
+            function countNodes(n) {
+                totalDesc += 1;
+                (n.children || []).forEach(countNodes);
+            }
+            nodesToRender.forEach(countNodes);
+            const metaEl = document.getElementById('procMetaInfo');
+            if (metaEl) {
+                metaEl.textContent = `${totalDesc} process node${totalDesc === 1 ? '' : 's'} (Target + Spawned Children)`;
+            }
+
+            nodesToRender.forEach(rootNode => {
+                const el = createTreeNodeElement(rootNode, 0, search);
+                if (el) treeContainer.appendChild(el);
+            });
+        }
+
+        let procNodeUid = 0;
+        function createTreeNodeElement(node, depth, search) {
+            const hasChildren = node.children && node.children.length > 0;
+            const matchesSearch = !search || (
+                (node.name || '').toLowerCase().includes(search) ||
+                String(node.pid).includes(search) ||
+                String(node.ppid || '').includes(search) ||
+                (node.cmdline || '').toLowerCase().includes(search) ||
+                (node.exe || '').toLowerCase().includes(search)
+            );
+
+            function anyChildMatches(n) {
+                return (n.children || []).some(c => (
+                    (c.name || '').toLowerCase().includes(search) ||
+                    String(c.pid).includes(search) ||
+                    anyChildMatches(c)
+                ));
+            }
+            const childMatched = search && anyChildMatches(node);
+
+            if (search && !matchesSearch && !childMatched) {
+                return null;
+            }
+
+            procNodeUid++;
+            const nodeId = `ptree-node-${procNodeUid}`;
+            const wrap = document.createElement('div');
+            wrap.className = 'ptree-node';
+
+            const cardClass = node.is_target ? 'target-proc' : (node.is_descendant ? 'descendant-proc' : '');
+            let icon = '🧩';
+            let badge = '';
+            if (node.is_target) {
+                icon = '🎯';
+                badge = '<span class="ptree-badge badge-target">Detonated Target Sample</span>';
+            } else if (node.is_descendant) {
+                icon = '⚡';
+                badge = '<span class="ptree-badge badge-child">Spawned Child Process</span>';
+            } else if (node.pid <= 4 || ['smss.exe', 'csrss.exe', 'wininit.exe', 'services.exe', 'lsass.exe'].includes((node.name || '').toLowerCase())) {
+                icon = '⚙️';
+                badge = '<span class="ptree-badge badge-system">System Core</span>';
+            }
+
+            const ramStr = node.memory_rss_mb ? `${node.memory_rss_mb} MB` : '';
+            const cmdHtml = node.cmdline ? `
+                <div class="ptree-cmdline">
+                    <span><code>${escapeHtml(node.cmdline)}</code></span>
+                    <button class="btn-copy" onclick="copyText('${escapeHtml(node.cmdline)}')" title="Copy command line">📋</button>
+                </div>
+            ` : (node.exe ? `
+                <div class="ptree-cmdline" style="color: var(--text-muted);">
+                    <span>${escapeHtml(node.exe)}</span>
+                </div>
+            ` : '');
+
+            wrap.innerHTML = `
+                <div class="ptree-card ${cardClass}">
+                    <div class="ptree-header">
+                        <div class="ptree-title-wrap">
+                            ${hasChildren ? `<span id="btn-${nodeId}" class="ptree-expander" onclick="toggleProcTree('${nodeId}', this)">▼</span>` : `<span style="display:inline-block;width:20px;"></span>`}
+                            <span style="font-size: 1.1rem;">${icon}</span>
+                            <span class="ptree-pname">${escapeHtml(node.name || 'Unknown')}</span>
+                            ${badge}
+                        </div>
+                        <div class="ptree-meta-pills">
+                            <span>PID: <strong style="color: var(--accent-blue);">${node.pid}</strong></span>
+                            <span>PPID: <strong style="color: var(--text-secondary);">${node.ppid}</strong></span>
+                            ${ramStr ? `<span>RAM: <strong style="color: var(--accent-purple);">${ramStr}</strong></span>` : ''}
+                            ${hasChildren ? `<span style="color: var(--accent-orange); font-size: 0.75rem;">(${node.children.length} children)</span>` : ''}
+                        </div>
+                    </div>
+                    ${cmdHtml}
+                </div>
+                ${hasChildren ? `<div id="${nodeId}" class="ptree-children"></div>` : ''}
+            `;
+
+            if (hasChildren) {
+                const childContainer = wrap.querySelector(`#${nodeId}`);
+                node.children.forEach(childNode => {
+                    const childEl = createTreeNodeElement(childNode, depth + 1, search);
+                    if (childEl) childContainer.appendChild(childEl);
+                });
+            }
+
+            return wrap;
+        }
+
+        function toggleProcTree(nodeId, btn) {
+            const childDiv = document.getElementById(nodeId);
+            if (!childDiv) return;
+            const isCollapsed = childDiv.classList.toggle('collapsed');
+            if (btn) btn.textContent = isCollapsed ? '▶' : '▼';
+        }
+
+        function expandAllProcessNodes(expand) {
+            document.querySelectorAll('.ptree-children').forEach(el => {
+                if (expand) el.classList.remove('collapsed');
+                else el.classList.add('collapsed');
+            });
+            document.querySelectorAll('.ptree-expander').forEach(btn => {
+                btn.textContent = expand ? '▼' : '▶';
+            });
+        }
+
+        /* ── BSON API Stream Log Tab ───────────────────────────────────── */
+        let bsonAllCalls = [];
+        let bsonCatFilter = 'all';
+        let bsonPage = 0;
+        const BSON_PAGE_SIZE = 50;
+        let bsonRawContent = '';
+
+        async function loadAPILog() {
+            document.getElementById('bsonRawLog').textContent = 'Loading...';
+            document.getElementById('bsonTableBody').innerHTML = '<tr><td colspan="8" class="empty-box">Loading...</td></tr>';
+            document.getElementById('bsonLogMeta').textContent = '─';
+
+            const select = document.getElementById('sampleSelect');
+            const val = select ? select.value : '';
+            const selectedOpt = select && select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null;
+            const md5Val = selectedOpt ? selectedOpt.dataset.md5 : '';
+            const sampleName = selectedOpt ? (selectedOpt.dataset.sample || val) : val;
+            const qp = md5Val ? `?md5=${encodeURIComponent(md5Val)}&sample=${encodeURIComponent(sampleName)}` : (sampleName ? `?sample=${encodeURIComponent(sampleName)}` : '');
+
+            // Load structured JSON calls
+            try {
+                const res = await fetch(`/api/apilog/json${qp}`);
+                const data = await res.json();
+                bsonAllCalls = data.api_calls || [];
+                document.getElementById('badgeBSONCount').textContent = bsonAllCalls.length;
+                buildCatBar(bsonAllCalls);
+                bsonPage = 0;
+                renderBSONTable();
+            } catch (e) {
+                bsonAllCalls = [];
+                document.getElementById('bsonTableBody').innerHTML = `<tr><td colspan="8" class="empty-box">Failed to load structured calls: ${e}</td></tr>`;
+            }
+
+            // Load raw log text
+            try {
+                const res2 = await fetch(`/api/apilog${qp}`);
+                const data2 = await res2.json();
+                bsonRawContent = data2.content || '';
+                const meta = data2.info || `${data2.lines || 0} lines · ${(data2.size/1024).toFixed(1)} KB`;
+                document.getElementById('bsonLogMeta').textContent = meta;
+                renderRawLog(bsonRawContent);
+            } catch (e) {
+                document.getElementById('bsonRawLog').textContent = `Error loading api.log: ${e}`;
+            }
+        }
+
+        function buildCatBar(calls) {
+            const counts = {};
+            calls.forEach(c => { const k = (c.category||'system').toLowerCase(); counts[k]=(counts[k]||0)+1; });
+            const bar = document.getElementById('bsonCatBar');
+            bar.innerHTML = `<span class="cat-stat-pill active-filter" onclick="setBsonCat('all',this)" id="bsonCatAll">All <span class="pill-num">${calls.length}</span></span>`;
+            const colors = {filesystem:'var(--accent-blue)',process:'var(--accent-orange)',network:'var(--accent-green)',registry:'var(--accent-purple)',system:'var(--text-primary)'};
+            Object.entries(counts).sort((a,b)=>b[1]-a[1]).forEach(([cat,n])=>{
+                bar.innerHTML += `<span class="cat-stat-pill" onclick="setBsonCat('${cat}',this)" style="--hue:0;">${cat.charAt(0).toUpperCase()+cat.slice(1)} <span class="pill-num" style="color:${colors[cat]||'var(--text-primary)'}">${n}</span></span>`;
+            });
+        }
+
+        function setBsonCat(cat, btn) {
+            bsonCatFilter = cat;
+            bsonPage = 0;
+            document.querySelectorAll('#bsonCatBar .cat-stat-pill, #tab-bsonlog .pill-btn').forEach(b=>b.classList.remove('active-filter','active'));
+            if (btn) btn.classList.add('active-filter', 'active');
+            renderBSONTable();
+        }
+
+        function renderBSONTable() {
+            const search = (document.getElementById('bsonSearchInput').value||'').toLowerCase();
+            const filtered = bsonAllCalls.filter(c=>{
+                const catOk = bsonCatFilter==='all'||(c.category||'').toLowerCase()===bsonCatFilter;
+                const srOk = !search||(c.api||'').toLowerCase().includes(search)||JSON.stringify(c.arguments||{}).toLowerCase().includes(search);
+                return catOk && srOk;
+            });
+
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total/BSON_PAGE_SIZE));
+            if (bsonPage >= totalPages) bsonPage = 0;
+            const slice = filtered.slice(bsonPage*BSON_PAGE_SIZE, (bsonPage+1)*BSON_PAGE_SIZE);
+
+            const tbody = document.getElementById('bsonTableBody');
+            tbody.innerHTML = '';
+
+            if (slice.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty-box">No matching API calls in BSON stream log.</td></tr>';
+                renderPager(0, 0, 0);
+                return;
+            }
+
+            const globalOffset = bsonPage * BSON_PAGE_SIZE;
+            slice.forEach((call, i) => {
+                const cat = (call.category||'system').toLowerCase();
+                const rowId = `bson-arg-${globalOffset+i}`;
+                const args = call.arguments || {};
+                const argKeys = Object.keys(args);
+                const argPreview = argKeys.slice(0,2).map(k=>`${k}=${JSON.stringify(args[k])}`).join(', ');
+
+                const tr = document.createElement('tr');
+                tr.style.cursor = 'pointer';
+                tr.onclick = () => toggleArgRow(rowId);
+                tr.innerHTML = `
+                    <td style="text-align:center;"><button class="expand-btn" id="expand-${rowId}">▶</button></td>
+                    <td style="font-family:var(--font-mono);color:var(--text-muted);">${String(globalOffset+i+1).padStart(3,'0')}</td>
+                    <td><span class="badge-cat cat-${cat}">${call.category||'system'}</span></td>
+                    <td class="api-name">${call.api||'UnknownAPI'}</td>
+                    <td class="api-args" title="Click to expand">${escapeHtml(argPreview)||'<span style="color:var(--text-muted)">—</span>'}</td>
+                    <td><span style="color:var(--accent-green);font-weight:600;">${call.status||'SUCCESS'}</span></td>
+                    <td style="font-family:var(--font-mono);color:var(--text-muted);">${call.pid||'--'}</td>
+                    <td style="font-family:var(--font-mono);color:var(--text-muted);font-size:0.8rem;">${call.timestamp||'--'}</td>
+                `;
+                tbody.appendChild(tr);
+
+                const argRow = document.createElement('tr');
+                argRow.className = 'arg-row';
+                argRow.id = rowId;
+                const argHtml = argKeys.map(k=>`<div class="arg-kv"><span class="arg-key">${escapeHtml(k)}</span><span class="arg-val">${escapeHtml(String(args[k]))}</span></div>`).join('');
+                argRow.innerHTML = `<td class="arg-cell" colspan="8">${argHtml||'<em style="color:var(--text-muted)">No arguments recorded</em>'}</td>`;
+                tbody.appendChild(argRow);
+            });
+
+            renderPager(bsonPage, totalPages, total);
+        }
+
+        function renderPager(page, totalPages, total) {
+            const pager = document.getElementById('bsonPager');
+            if (totalPages <= 1) { pager.innerHTML=''; return; }
+            const start = page*BSON_PAGE_SIZE+1;
+            const end = Math.min((page+1)*BSON_PAGE_SIZE, total);
+
+            let btns = '';
+            const maxBtns = 7;
+            const half = Math.floor(maxBtns/2);
+            let lo = Math.max(0, page-half), hi = Math.min(totalPages-1, lo+maxBtns-1);
+            if (hi-lo < maxBtns-1) lo = Math.max(0, hi-maxBtns+1);
+            for (let p=lo; p<=hi; p++) {
+                btns += `<button class="page-btn${p===page?' active-page':''}" onclick="goBsonPage(${p})">${p+1}</button>`;
+            }
+            pager.innerHTML = `
+                <span class="page-info">Showing ${start}–${end} of ${total} calls</span>
+                <div class="page-btns">
+                    <button class="page-btn" onclick="goBsonPage(${page-1})" ${page===0?'disabled':''}>◀ Prev</button>
+                    ${btns}
+                    <button class="page-btn" onclick="goBsonPage(${page+1})" ${page===totalPages-1?'disabled':''}>Next ▶</button>
+                </div>
+            `;
+        }
+
+        function goBsonPage(p) { bsonPage = p; renderBSONTable(); }
+
+        function renderRawLog(text) {
+            const el = document.getElementById('bsonRawLog');
+            if (!text) { el.textContent = 'api.log is empty. Run: venv\\Scripts\\python.exe -X utf8 test_bson_stream.py'; return; }
+            // Minimal colour highlighting via innerHTML
+            const esc = escapeHtml(text);
+            el.innerHTML = esc
+                .replace(/(={3,})/g, '<span class="log-header">$1</span>')
+                .replace(/^(\[\d{3}\] ─── .+)$/gm, '<span class="log-call">$1</span>')
+                .replace(/(SUCCESS)/g, '<span class="log-ok">$1</span>')
+                .replace(/(RAW JSON DUMP)/g, '<span class="log-section">$1</span>');
+        }
+
+        function copyRawLog() {
+            navigator.clipboard.writeText(bsonRawContent).then(()=>alert('Copied api.log to clipboard!'));
+        }
+
+        function downloadAPILog() {
+            if (!bsonRawContent) { alert('No api.log content loaded yet. Click the tab first.'); return; }
+            const blob = new Blob([bsonRawContent], {type:'text/plain'});
+            const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='api.log'; a.click();
+        }
+
+        function downloadAPIJSON() {
+            if (!bsonAllCalls.length) { alert('No structured API calls loaded yet. Click the tab first.'); return; }
+            const payload = JSON.stringify({api_calls: bsonAllCalls, total: bsonAllCalls.length}, null, 4);
+            const blob = new Blob([payload], {type:'application/json'});
+            const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='api_calls.json'; a.click();
+        }
+
+        /* ── Memory Strings (strings64.exe + script_static_analysis.py) ── */
+        let memStringsData = null;
+        let memStringsActiveCat = 'all';
+        let memStringsPage = 0;
+        const MEM_STRINGS_PAGE_SIZE = 100;
+
+        async function loadMemoryStrings() {
+            const select = document.getElementById('sampleSelect');
+            const sample = select ? select.value : '';
+            const selectedOpt = select && select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null;
+            const md5Val = selectedOpt ? selectedOpt.dataset.md5 : '';
+            const sampleName = selectedOpt ? (selectedOpt.dataset.sample || sample) : sample;
+
+            document.getElementById('memStringsMeta').textContent = 'Loading...';
+            document.getElementById('memStringsTableBody').innerHTML = '<tr><td colspan="4" class="empty-box">Extracting memory strings...</td></tr>';
+
+            const qp = md5Val ? `md5=${encodeURIComponent(md5Val)}&sample=${encodeURIComponent(sampleName)}` : `sample=${encodeURIComponent(sampleName)}`;
+            try {
+                const res = await fetch(`/api/memory_strings?${qp}`);
+                const data = await res.json();
+                memStringsData = data.memory_strings || {};
+                
+                const summary = memStringsData.summary || {};
+                const total = summary.total_strings_count || (memStringsData.all_strings ? memStringsData.all_strings.length : 0);
+                document.getElementById('badgeMemStringsCount').textContent = total;
+                document.getElementById('memStringsMeta').textContent = `${total} unique strings from MiniDump`;
+
+                buildMemStringsCatBar(memStringsData);
+                memStringsPage = 0;
+                renderMemoryStringsTable();
+            } catch (err) {
+                console.error("Error loading memory strings:", err);
+                document.getElementById('memStringsTableBody').innerHTML = `<tr><td colspan="4" class="empty-box">Failed to load memory strings: ${err}</td></tr>`;
+            }
+        }
+
+        function buildMemStringsCatBar(data) {
+            const bar = document.getElementById('memStringsCatBar');
+            if (!bar) return;
+            const sum = data.summary || {};
+            const iocsCount = sum.iocs_count || 0;
+            const pathsCount = sum.paths_count || (data.filesystem_paths ? data.filesystem_paths.length : 0);
+            const dllsCount = sum.dlls_count || (data.dlls_and_modules ? data.dlls_and_modules.length : 0);
+            const regCount = sum.registry_count || (data.registry_keys ? data.registry_keys.length : 0);
+            const cmdCount = sum.commands_count || (data.commands_and_scripts ? data.commands_and_scripts.length : 0);
+            const apiCount = sum.apis_count || (data.win32_apis_symbols ? data.win32_apis_symbols.length : 0);
+            const allCount = sum.total_strings_count || (data.all_strings ? data.all_strings.length : 0);
+
+            bar.innerHTML = `
+                <div class="cat-pill active" onclick="setMemStringsCat('all', this)">
+                    All Strings <span class="cat-pill-count">${allCount}</span>
+                </div>
+                <div class="cat-pill cat-net" onclick="setMemStringsCat('iocs', this)">
+                    🌐 IOCs <span class="cat-pill-count">${iocsCount}</span>
+                </div>
+                <div class="cat-pill cat-fs" onclick="setMemStringsCat('paths', this)">
+                    📁 Paths <span class="cat-pill-count">${pathsCount}</span>
+                </div>
+                <div class="cat-pill cat-proc" onclick="setMemStringsCat('dlls', this)">
+                    🧩 DLLs &amp; Modules <span class="cat-pill-count">${dllsCount}</span>
+                </div>
+                <div class="cat-pill cat-reg" onclick="setMemStringsCat('registry', this)">
+                    🗝️ Registry <span class="cat-pill-count">${regCount}</span>
+                </div>
+                <div class="cat-pill cat-sys" onclick="setMemStringsCat('commands', this)">
+                    ⚡ Commands <span class="cat-pill-count">${cmdCount}</span>
+                </div>
+                <div class="cat-pill" style="border-color: rgba(157,78,221,0.4); color: var(--accent-purple);" onclick="setMemStringsCat('apis', this)">
+                    ⚙️ Win32 APIs <span class="cat-pill-count">${apiCount}</span>
+                </div>
+            `;
+        }
+
+        function setMemStringsCat(cat, btn) {
+            memStringsActiveCat = cat;
+            document.querySelectorAll('#memStringsCatBar .cat-pill').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#memStringsFilterPills .pill-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            memStringsPage = 0;
+            renderMemoryStringsTable();
+        }
+
+        function renderMemoryStringsTable() {
+            const tbody = document.getElementById('memStringsTableBody');
+            if (!tbody) return;
+            if (!memStringsData) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-box">No memory dump strings loaded.</td></tr>';
+                return;
+            }
+
+            const search = (document.getElementById('memStringsSearchInput').value || '').toLowerCase().trim();
+            let items = [];
+
+            const iocList = [];
+            if (memStringsData.iocs) {
+                (memStringsData.iocs.urls || []).forEach(u => iocList.push({ cat: 'IOC (URL)', text: u, type: 'ioc' }));
+                (memStringsData.iocs.ips || []).forEach(i => iocList.push({ cat: 'IOC (IP)', text: i, type: 'ioc' }));
+                (memStringsData.iocs.domains || []).forEach(d => iocList.push({ cat: 'IOC (Domain)', text: d, type: 'ioc' }));
+            }
+
+            if (memStringsActiveCat === 'iocs') {
+                items = iocList;
+            } else if (memStringsActiveCat === 'paths') {
+                items = (memStringsData.filesystem_paths || []).map(s => ({ cat: 'Path', text: s, type: 'path' }));
+            } else if (memStringsActiveCat === 'dlls') {
+                items = (memStringsData.dlls_and_modules || []).map(s => ({ cat: 'DLL / Module', text: s, type: 'dll' }));
+            } else if (memStringsActiveCat === 'registry') {
+                items = (memStringsData.registry_keys || []).map(s => ({ cat: 'Registry', text: s, type: 'reg' }));
+            } else if (memStringsActiveCat === 'commands') {
+                items = (memStringsData.commands_and_scripts || []).map(s => ({ cat: 'Command', text: s, type: 'cmd' }));
+            } else if (memStringsActiveCat === 'apis') {
+                items = (memStringsData.win32_apis_symbols || []).map(s => ({ cat: 'Win32 API', text: s, type: 'api' }));
+            } else {
+                const pathSet = new Set(memStringsData.filesystem_paths || []);
+                const dllSet = new Set(memStringsData.dlls_and_modules || []);
+                const regSet = new Set(memStringsData.registry_keys || []);
+                const cmdSet = new Set(memStringsData.commands_and_scripts || []);
+                const apiSet = new Set(memStringsData.win32_apis_symbols || []);
+                const iocTextSet = new Set(iocList.map(x => x.text));
+
+                (memStringsData.all_strings || []).forEach(s => {
+                    let cat = 'General';
+                    let type = 'gen';
+                    if (iocTextSet.has(s)) { cat = 'IOC'; type = 'ioc'; }
+                    else if (pathSet.has(s)) { cat = 'Path'; type = 'path'; }
+                    else if (dllSet.has(s)) { cat = 'DLL'; type = 'dll'; }
+                    else if (regSet.has(s)) { cat = 'Registry'; type = 'reg'; }
+                    else if (cmdSet.has(s)) { cat = 'Command'; type = 'cmd'; }
+                    else if (apiSet.has(s)) { cat = 'API'; type = 'api'; }
+                    items.push({ cat, text: s, type });
+                });
+            }
+
+            if (search) {
+                items = items.filter(it => it.text.toLowerCase().includes(search) || it.cat.toLowerCase().includes(search));
+            }
+
+            const total = items.length;
+            const totalPages = Math.ceil(total / MEM_STRINGS_PAGE_SIZE) || 1;
+            memStringsPage = Math.max(0, Math.min(memStringsPage, totalPages - 1));
+            const pageItems = items.slice(memStringsPage * MEM_STRINGS_PAGE_SIZE, (memStringsPage + 1) * MEM_STRINGS_PAGE_SIZE);
+
+            tbody.innerHTML = '';
+            if (pageItems.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-box">No memory strings match the active filters.</td></tr>';
+                renderMemStringsPager(0, 0, 0);
+                return;
+            }
+
+            pageItems.forEach((item, idx) => {
+                const globalIdx = memStringsPage * MEM_STRINGS_PAGE_SIZE + idx + 1;
+                let badgeClass = 'cat-process';
+                if (item.type === 'ioc') badgeClass = 'cat-network';
+                else if (item.type === 'path') badgeClass = 'cat-filesystem';
+                else if (item.type === 'reg') badgeClass = 'cat-registry';
+                else if (item.type === 'api') badgeClass = 'cat-system';
+                else if (item.type === 'cmd') badgeClass = 'cat-process';
+
+                const isIoc = item.type === 'ioc';
+                const vtUrl = isIoc ? `https://www.virustotal.com/gui/search/${encodeURIComponent(item.text.replace(/\[\.\]/g, '.'))}` : '';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-family: var(--font-mono); color: var(--text-muted); font-size: 0.8rem;">${String(globalIdx).padStart(4, '0')}</td>
+                    <td><span class="badge-cat ${badgeClass}" style="font-size: 0.72rem;">${item.cat}</span></td>
+                    <td style="font-family: var(--font-mono); font-size: 0.83rem; word-break: break-all; color: var(--text-primary);">
+                        ${escapeHtml(item.text)}
+                    </td>
+                    <td style="text-align: center; white-space: nowrap;">
+                        <button class="btn-copy" onclick="copyText('${escapeHtml(item.text)}')" title="Copy string">📋</button>
+                        ${isIoc ? `<a href="${vtUrl}" target="_blank" class="btn-vt" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; margin-left: 0.3rem;" title="Search VT">🛡️ VT</a>` : ''}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            renderMemStringsPager(memStringsPage, totalPages, total);
+        }
+
+        function renderMemStringsPager(page, totalPages, total) {
+            const pager = document.getElementById('memStringsPager');
+            if (!pager) return;
+            if (totalPages <= 1) { pager.innerHTML = ''; return; }
+            const start = page * MEM_STRINGS_PAGE_SIZE + 1;
+            const end = Math.min((page + 1) * MEM_STRINGS_PAGE_SIZE, total);
+
+            let btns = '';
+            const maxBtns = 7;
+            const half = Math.floor(maxBtns / 2);
+            let lo = Math.max(0, page - half), hi = Math.min(totalPages - 1, lo + maxBtns - 1);
+            if (hi - lo < maxBtns - 1) lo = Math.max(0, hi - maxBtns + 1);
+            for (let p = lo; p <= hi; p++) {
+                btns += `<button class="page-btn${p === page ? ' active-page' : ''}" onclick="goMemStringsPage(${p})">${p + 1}</button>`;
+            }
+            pager.innerHTML = `
+                <span class="page-info">Showing ${start}–${end} of ${total} memory strings</span>
+                <div class="page-btns">
+                    <button class="page-btn" onclick="goMemStringsPage(${page - 1})" ${page === 0 ? 'disabled' : ''}>◀ Prev</button>
+                    ${btns}
+                    <button class="page-btn" onclick="goMemStringsPage(${page + 1})" ${page === totalPages - 1 ? 'disabled' : ''}>Next ▶</button>
+                </div>
+            `;
+        }
+
+        function goMemStringsPage(p) {
+            memStringsPage = p;
+            renderMemoryStringsTable();
+        }
+
+        function downloadMemoryStringsText() {
+            if (!memStringsData || !memStringsData.all_strings) {
+                alert("No memory strings available to download.");
+                return;
+            }
+            const textContent = (memStringsData.all_strings || []).join('\n');
+            const blob = new Blob([textContent], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'memory_strings.txt';
+            a.click();
+        }
+
+        function downloadMemoryStringsJSON() {
+            if (!memStringsData) {
+                alert("No memory strings available to download.");
+                return;
+            }
+            const blob = new Blob([JSON.stringify(memStringsData, null, 4)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'memory_strings.json';
+            a.click();
+        }
+
+        /* Upload & Detonation Handlers */
+        function openUploadModal() {
+            document.getElementById('uploadModal').classList.add('open');
+            document.getElementById('uploadProgressBox').style.display = 'none';
+        }
+
+        function closeUploadModal() {
+            document.getElementById('uploadModal').classList.remove('open');
+        }
+
+        function handleFileSelected(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                selectedFile = files[0];
+                document.getElementById('dropzoneText').innerHTML = `Selected: <strong style="color: var(--accent-green);">${selectedFile.name}</strong> (${(selectedFile.size / 1024).toFixed(1)} KB)`;
+            }
+        }
+
+        const dropzone = document.getElementById('dropzone');
+        ['dragenter', 'dragover'].forEach(name => {
+            dropzone.addEventListener(name, e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        });
+        ['dragleave', 'drop'].forEach(name => {
+            dropzone.addEventListener(name, e => { e.preventDefault(); dropzone.classList.remove('dragover'); });
+        });
+        dropzone.addEventListener('drop', e => {
+            if (e.dataTransfer.files.length > 0) {
+                selectedFile = e.dataTransfer.files[0];
+                document.getElementById('dropzoneText').innerHTML = `Selected: <strong style="color: var(--accent-green);">${selectedFile.name}</strong> (${(selectedFile.size / 1024).toFixed(1)} KB)`;
+            }
+        });
+
+        async function submitSample() {
+            if (!selectedFile) {
+                alert("Please select or drop an executable sample first!");
+                return;
+            }
+
+            const cleanBefore = document.getElementById('cleanCheckbox').checked;
+            const progressBox = document.getElementById('uploadProgressBox');
+            const progressStep = document.getElementById('progressStep');
+            const btn = document.getElementById('btnStartUpload');
+
+            progressBox.style.display = 'block';
+            btn.disabled = true;
+            btn.style.opacity = '0.5';
+
+            progressStep.textContent = cleanBefore 
+                ? "🧹 Step 1/3: Executing clean.bat to wipe old samples & logs..." 
+                : "📤 Step 1/2: Preparing sample upload...";
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const base64Data = e.target.result.split(',')[1];
+                
+                progressStep.textContent = "⚡ Step 2/3: Uploading & detonating in isolated sandbox workspace...";
+
+                try {
+                    const resp = await fetch('/api/upload_and_detonate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            filename: selectedFile.name,
+                            content_b64: base64Data,
+                            clean: cleanBefore
+                        })
+                    });
+
+                    const res = await resp.json();
+                    if (res.error) {
+                        alert(`Detonation error: ${res.error}`);
+                        progressStep.textContent = `❌ Failed: ${res.error}`;
+                    } else {
+                        progressStep.textContent = "✅ Detonation completed! Rendering report...";
+                        setTimeout(() => {
+                            closeUploadModal();
+                            initDashboard();
+                        }, 1200);
+                    }
+                } catch (err) {
+                    alert(`Network error: ${err}`);
+                    progressStep.textContent = `❌ Network Error: ${err}`;
+                } finally {
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                }
+            };
+            reader.readAsDataURL(selectedFile);
+        }
+
+        async function triggerClean() {
+            if (!confirm("Run clean.bat to wipe all logs, temporary artifacts, and samples?")) return;
+            try {
+                const resp = await fetch('/api/clean', { method: 'POST' });
+                const res = await resp.json();
+                alert(res.message || "Environment cleaned successfully!");
+                initDashboard();
+            } catch (err) {
+                alert(`Clean error: ${err}`);
+            }
+        }
+
+        function openModal(imgSrc) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImg');
+            modal.classList.add('open');
+            modalImg.src = imgSrc;
+        }
+
+        function showToast(msg) {
+            let toast = document.getElementById('dashToast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'dashToast';
+                toast.style.cssText = 'position:fixed;bottom:2rem;right:2rem;background:#00d2d3;color:#000;padding:0.75rem 1.4rem;border-radius:8px;font-weight:600;font-size:0.85rem;box-shadow:0 8px 24px rgba(0,0,0,0.5);z-index:99999;transition:opacity 0.3s ease;opacity:0;pointer-events:none;';
+                document.body.appendChild(toast);
+            }
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 2200);
+        }
+
+        function copyText(txt) {
+            if (!txt) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(txt).then(() => showToast("📋 Copied to clipboard!"))
+                    .catch(() => fallbackCopy(txt));
+            } else {
+                fallbackCopy(txt);
+            }
+        }
+
+        function fallbackCopy(txt) {
+            const ta = document.createElement('textarea');
+            ta.value = txt;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast("📋 Copied to clipboard!");
+            } catch (e) {
+                showToast("Could not copy to clipboard");
+            }
+            document.body.removeChild(ta);
+        }
+
+        window.onload = initDashboard;
+    </script>
+</body>
+</html>

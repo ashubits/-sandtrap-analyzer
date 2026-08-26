@@ -1,0 +1,20 @@
+# Dynamic Agent Dependencies
+# ==============================================================================
+# The core Dynamic Agent engine is built to run with zero mandatory dependencies
+# using the Python 3.6+ standard library (os, sys, subprocess, http.server, etc.).
+#
+# The optional packages below are recommended for development, testing, 
+# advanced process telemetry, and HTTP orchestration scripts.
+# ==============================================================================
+
+# Extended Process & System Resource Telemetry (Optional)
+psutil>=5.9.0
+
+# HTTP Client Library for detonation & orchestration scripting (Optional)
+requests>=2.28.0
+
+# BSON Parser for CAPE Win32 API logs (Optional)
+pymongo>=4.0.0
+
+# Testing & QA Framework (Optional)
+pytest>=7.0.0
