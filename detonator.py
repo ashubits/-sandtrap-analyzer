@@ -879,6 +879,14 @@ def run_capemon_analysis(workspace_path: str, sample_name: str, timeout_seconds:
     stop_watch = threading.Event()
     seen_pids = set()
     dump_threads = []
+    # Same problem as the memory dump, same fix: a network connection the
+    # sample opens (e.g. a quick outbound HTTPS request) is very often fully
+    # closed within a second or two -- long before analyzer.py finishes and
+    # this function returns. A single netstat snapshot taken afterward almost
+    # always sees nothing. Poll netstat scoped to the injected PIDs on the
+    # same cadence as the memory-dump watcher and keep every distinct
+    # connection seen, not just whatever's still open at the very end.
+    net_connections_seen = {}
 
     def _dump_one(pid):
         # Real-time AV behavior monitoring watches cross-process memory access
@@ -912,6 +920,13 @@ def run_capemon_analysis(workspace_path: str, sample_name: str, timeout_seconds:
                     t = threading.Thread(target=_dump_one, args=(pid,), daemon=True)
                     dump_threads.append(t)
                     t.start()
+
+                if seen_pids:
+                    for conn in get_active_connections(pid_filter=seen_pids):
+                        if "error" in conn:
+                            continue
+                        key = (conn.get("proto"), conn.get("local_address"), conn.get("foreign_address"), conn.get("pid"))
+                        net_connections_seen[key] = conn
             except Exception:
                 pass
             stop_watch.wait(1)
@@ -963,6 +978,7 @@ def run_capemon_analysis(workspace_path: str, sample_name: str, timeout_seconds:
     except Exception:
         pass
 
+    result["network_connections"] = list(net_connections_seen.values())
     return result
 
 
@@ -1280,18 +1296,42 @@ watchdownloads = False
         except Exception:
             pass
 
-        # Query and save network connections, scoped to the sample's own PID(s).
-        # A raw system-wide netstat snapshot is almost entirely unrelated traffic
-        # (browsers, OS services, other local apps) since this sandbox doesn't run
-        # in a network-isolated VM -- filter to what the detonation actually owns.
+        # Network connections, scoped to the sample's own PID(s). A raw
+        # system-wide netstat snapshot is almost entirely unrelated traffic
+        # (browsers, OS services, other local apps) since this sandbox doesn't
+        # run in a network-isolated VM -- filter to what the detonation
+        # actually owns.
+        #
+        # Primary source: analyzer_result["network_connections"], gathered by
+        # a live poller running WHILE the sample executed (see
+        # run_capemon_analysis's watcher). A short-lived outbound connection
+        # (e.g. one HTTP request) is usually fully closed within a second or
+        # two -- long before we get here -- so a single post-hoc query below
+        # is kept only as a supplementary catch for anything still lingering
+        # (e.g. TIME_WAIT) once the run has fully finished.
         net_pid_filter = sorted({str(target_pid)} | {str(p) for p in hook_info.get("injected_pids", [])})
+        net_connections_merged = {}
+        for conn in analyzer_result.get("network_connections", []) or []:
+            key = (conn.get("proto"), conn.get("local_address"), conn.get("foreign_address"), conn.get("pid"))
+            net_connections_merged[key] = conn
         net_data = None
         try:
             net_url = f"{agent_url}/network?pids={urllib.parse.quote(','.join(net_pid_filter))}"
             with urllib.request.urlopen(net_url, timeout=5) as resp:
                 net_data = json.loads(resp.read().decode("utf-8"))
-                with open(os.path.join(logs_dir, "network_connections.json"), "w", encoding="utf-8") as f:
-                    json.dump(net_data, f, indent=4)
+        except Exception:
+            pass
+        post_hoc_conns = net_data.get("connections", net_data) if isinstance(net_data, dict) else (net_data or [])
+        if isinstance(post_hoc_conns, list):
+            for conn in post_hoc_conns:
+                if not isinstance(conn, dict) or "error" in conn:
+                    continue
+                key = (conn.get("proto"), conn.get("local_address"), conn.get("foreign_address"), conn.get("pid"))
+                net_connections_merged.setdefault(key, conn)
+        net_list = list(net_connections_merged.values())
+        try:
+            with open(os.path.join(logs_dir, "network_connections.json"), "w", encoding="utf-8") as f:
+                json.dump(net_list, f, indent=4)
         except Exception:
             pass
 
@@ -1510,9 +1550,6 @@ watchdownloads = False
             execution_output=exec_response.get("stdout", ""),
             dropped_files=dropped_artifacts
         )
-
-        net_list = net_data.get("connections", net_data) if isinstance(net_data, dict) else (net_data if net_data else get_active_connections())
-        if not isinstance(net_list, list): net_list = []
 
         monitor_telemetry = {
             "system_info": system_snapshot,
