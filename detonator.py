@@ -195,6 +195,10 @@ class CapeResultServer(threading.Thread):
         # hash) -> the sample's ORIGINAL filename/path on the guest, so reports
         # can show "drives.exe" instead of an unrecognizable hash.
         self.file_original_names = {}
+        # Maps storage filename -> the raw "metadata" string capemon.dll/analyzer.py
+        # attached to that upload -- for category="CAPE" uploads this is where a
+        # YARA/config-extraction match gets described.
+        self.file_metadata = {}
 
     def run(self):
         logger.info(f"CAPE ResultServer & API Log Receiver active on {self.host}:{self.port}")
@@ -271,6 +275,14 @@ class CapeResultServer(threading.Thread):
                 if cmd.startswith('FILE 2') and len(lines) >= 2 and lines[1].strip():
                     original_path = lines[1].strip()
                     self.file_original_names[os.path.basename(dump_path)] = original_path
+                # FILE 2's 5th field is "metadata" (NetlogFile.init's `metadata` arg).
+                # For category="CAPE" uploads specifically, this is where CAPE's
+                # native YARA/config-extraction engine (inside capemon.dll) tags
+                # WHY a memory region got dumped -- e.g. which YARA rule matched.
+                # Captured verbatim, not reformatted or guessed at, since we can't
+                # decompile capemon.dll to confirm its exact string format.
+                if cmd.startswith('FILE 2') and len(lines) >= 5 and lines[4].strip():
+                    self.file_metadata[os.path.basename(dump_path)] = lines[4].strip()
                 # FILE 2's 7th field is "duplicated" (NetlogFile.init's `duplicated` flag):
                 # when set, this content's hash was already uploaded earlier in the same
                 # run, so the client intentionally sends NO body bytes -- it's just a
@@ -1440,6 +1452,44 @@ watchdownloads = False
                     "path": fpath
                 })
 
+        # CAPE's own "Config And Payload Extraction" engine (native code inside
+        # capemon.dll, driven by the real bundled YARA ruleset in analyzer.zip's
+        # data/yara/) dumps memory regions it flags as interesting into
+        # workspace/CAPE, tagged with a "metadata" string describing why -- for a
+        # genuine YARA rule match, that's where the matched rule/family shows up.
+        # This was previously deliberately excluded from dropped_artifacts (it
+        # isn't a file the sample wrote to disk) but its actual verdicts were
+        # never surfaced anywhere -- the ruleset ran on every detonation and the
+        # result was silently discarded. Surface it here instead, verbatim: we
+        # relay capemon's own metadata string as-is (best-effort JSON-parsed when
+        # it round-trips cleanly) rather than guessing at a format we can't
+        # confirm without decompiling the DLL.
+        yara_matches = []
+        cape_dir = os.path.join(workspace_path, "CAPE")
+        if os.path.exists(cape_dir):
+            for fname in os.listdir(cape_dir):
+                fpath = os.path.join(cape_dir, fname)
+                if not os.path.isfile(fpath) or os.path.getsize(fpath) == 0:
+                    continue
+                h = calculate_hashes(fpath)
+                metadata_raw = result_server.file_metadata.get(fname)
+                metadata_parsed = None
+                if metadata_raw:
+                    try:
+                        metadata_parsed = json.loads(metadata_raw)
+                    except Exception:
+                        metadata_parsed = None
+                yara_matches.append({
+                    "storage_name": fname,
+                    "metadata_raw": metadata_raw,
+                    "metadata_parsed": metadata_parsed,
+                    "size": h["size"],
+                    "md5": h["md5"],
+                    "sha256": h["sha256"],
+                    "vt_url": f"https://www.virustotal.com/gui/search/{h['md5']}",
+                    "path": fpath
+                })
+
         # Calculate sample hash
         sample_hashes = calculate_hashes(target_sample_path)
         sample_md5 = sample_hashes.get("md5", "--")
@@ -1503,6 +1553,12 @@ watchdownloads = False
             "raw_capemon_bson_record_count": len(raw_capemon_records),
             "drop_files": [d["name"] for d in dropped_artifacts],
             "dropped_artifacts": dropped_artifacts,
+            # CAPE's config/payload extraction output -- see the comment above
+            # yara_matches' construction. "count" here is how many regions CAPE's
+            # engine flagged as interesting enough to dump, NOT necessarily a
+            # confirmed YARA rule hit on each one; check each entry's metadata.
+            "yara_matches": yara_matches,
+            "yara_matches_count": len(yara_matches),
             "logs_files": os.listdir(logs_dir) if os.path.exists(logs_dir) else [],
             "shots_files": os.listdir(shots_dir) if os.path.exists(shots_dir) else [],
             "memory_files": os.listdir(memory_dir) if os.path.exists(memory_dir) else [],

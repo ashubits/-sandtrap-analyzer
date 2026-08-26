@@ -1007,6 +1007,7 @@
             <button class="tab-btn active" onclick="switchTab('tab-api')">⚡ Win32 API Calls <span class="tab-count" id="badgeAPICount">0</span></button>
             <button class="tab-btn" id="tabBtnInspection" onclick="switchTab('tab-inspection')">🧩 File Inspection</button>
             <button class="tab-btn" onclick="switchTab('tab-dropped')">📁 Dropped Artifacts <span class="tab-count" id="badgeDropCount">0</span></button>
+            <button class="tab-btn" onclick="switchTab('tab-yara')">🧬 YARA / CAPE Extraction <span class="tab-count" id="badgeYaraCount">0</span></button>
             <button class="tab-btn" onclick="switchTab('tab-network')">🌐 Network Connections <span class="tab-count" id="badgeNetCount">0</span></button>
             <button class="tab-btn" onclick="switchTab('tab-console')">💻 Execution Output</button>
             <button class="tab-btn" onclick="switchTab('tab-shots')">📸 Screenshots <span class="tab-count" id="badgeShotsCount">0</span></button>
@@ -1090,6 +1091,39 @@
                         </thead>
                         <tbody id="droppedTableBody">
                             <tr><td colspan="6" class="empty-box">No dropped files detected.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3b. YARA / CAPE Extraction Tab -->
+        <section id="tab-yara" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">🧬 CAPE Config &amp; Payload Extraction (YARA-driven)</div>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.85rem; padding: 0 1.25rem 0.75rem;">
+                    Memory regions capemon.dll's native "Config And Payload Extraction" engine
+                    flagged and dumped during this run, scanned against the bundled CAPEv2 YARA
+                    ruleset. The <strong>Metadata</strong> column is relayed verbatim from
+                    capemon.dll — a region can be dumped here on structural/entropy heuristics
+                    alone without necessarily matching a specific rule, so read the metadata
+                    itself rather than assuming every row is a confirmed family match.
+                </p>
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Storage Name (SHA256)</th>
+                                <th>Metadata (as reported by capemon.dll)</th>
+                                <th>File Size</th>
+                                <th>MD5 Hash</th>
+                                <th>VirusTotal Search</th>
+                            </tr>
+                        </thead>
+                        <tbody id="yaraTableBody">
+                            <tr><td colspan="5" class="empty-box">No CAPE extraction output for this run.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1534,6 +1568,42 @@
                 });
             } else {
                 dropBody.innerHTML = '<tr><td colspan="6" class="empty-box">No dropped files detected during detonation.</td></tr>';
+            }
+
+            // 4b. YARA / CAPE Extraction Table
+            const yaraBody = document.getElementById('yaraTableBody');
+            yaraBody.innerHTML = '';
+            const yaraMatches = report.yara_matches || [];
+            document.getElementById('badgeYaraCount').textContent = yaraMatches.length;
+
+            if (yaraMatches.length > 0) {
+                yaraMatches.forEach(item => {
+                    const md5 = item.md5 || '--';
+                    const size = item.size ? `${(item.size / 1024).toFixed(1)} KB` : '--';
+                    const vtUrl = item.vt_url || (md5 !== '--' ? `https://www.virustotal.com/gui/search/${md5}` : '#');
+                    const metaText = item.metadata_parsed
+                        ? JSON.stringify(item.metadata_parsed)
+                        : (item.metadata_raw || '(no metadata reported)');
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-orange);">${item.storage_name || '--'}</td>
+                        <td style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); max-width: 420px; word-break: break-all;">${metaText}</td>
+                        <td style="font-family: var(--font-mono); color: var(--text-secondary);">${size}</td>
+                        <td style="font-family: var(--font-mono);">
+                            <span style="color: var(--accent-blue);">${md5}</span>
+                            ${md5 !== '--' ? `<button class="btn-copy" onclick="copyText('${md5}')" title="Copy MD5">📋</button>` : ''}
+                        </td>
+                        <td>
+                            <a href="${vtUrl}" target="_blank" class="btn-vt" title="Search on VirusTotal">
+                                🛡️ VirusTotal Search
+                            </a>
+                        </td>
+                    `;
+                    yaraBody.appendChild(tr);
+                });
+            } else {
+                yaraBody.innerHTML = '<tr><td colspan="5" class="empty-box">No CAPE extraction output for this run.</td></tr>';
             }
 
             // 5. Network Connections Table with VirusTotal
