@@ -44,6 +44,24 @@ if not exist "samples" mkdir samples
 echo [+] Project directories - libs, wheels, logs, workspace, samples - are ready.
 echo.
 
+:: 2b. Verify analyzer.zip is present -- this bundles the real CAPEv2
+:: analyzer.py/capemon.dll hooking engine. Without it, detonation fails
+:: deep inside detonate_sample() at runtime with no earlier warning, so
+:: check for it explicitly here instead.
+if not exist "analyzer.zip" (
+    echo [ERROR] analyzer.zip is missing from the project root!
+    echo     This bundles the real CAPEv2 analyzer.py/capemon.dll hooking engine
+    echo     that SandTrap injects into every detonated sample. Without it,
+    echo     detonation cannot run at all. Re-clone or re-download the repository
+    echo     to restore it, then re-run setup.bat.
+    echo.
+    pause
+    exit /b 1
+) else (
+    echo [+] analyzer.zip found.
+)
+echo.
+
 :: 3. Create or Validate Virtual Environment
 set "RECREATE_VENV=0"
 if exist "venv\Scripts\activate.bat" (
@@ -137,11 +155,37 @@ echo.
 
 :: 8. Verify Core Agent & Standalone Dependencies Integrity
 echo [*] Verifying Dynamic Agent core modules and standalone libraries...
-python -c "import config, server, detonator, agent, requests, psutil; print('[+] All core and standalone modules verified: OK!')"
+python -c "import config, server, detonator, agent, requests, psutil, bson; print('[+] All core and standalone modules verified: OK!')"
 if !ERRORLEVEL! NEQ 0 (
     echo [ERROR] Agent module verification failed.
+    echo     If this failed specifically on 'bson': a conflicting standalone
+    echo     'bson' PyPI package (instead of the one bundled with pymongo) can
+    echo     shadow the real one and break API-call decoding. Run:
+    echo       venv\Scripts\python.exe -m pip uninstall bson
+    echo       venv\Scripts\python.exe -m pip install --force-reinstall pymongo
     pause
     exit /b 1
+)
+echo.
+
+:: 8b. Report on optional dependencies that degrade gracefully if missing --
+:: not fatal, but worth surfacing instead of only discovering it deep inside
+:: an engine log during a live detonation.
+python -c "import PIL" >nul 2>&1
+if !ERRORLEVEL! NEQ 0 (
+    echo [!] Pillow not installed -- screenshot capture will be degraded
+    echo     ^(the bundled analyzer's own Screenshots module disables itself,
+    echo     and detonator.py's own capture falls back to raw BMP files^).
+)
+python -c "import jsbeautifier" >nul 2>&1
+if !ERRORLEVEL! NEQ 0 (
+    echo [!] jsbeautifier not installed -- JS/JSE sample static analysis will
+    echo     scan unformatted/minified content, which can miss indicators.
+)
+python -m bandit --version >nul 2>&1
+if !ERRORLEVEL! NEQ 0 (
+    echo [!] bandit not installed -- Python ^(.py^) sample static analysis will
+    echo     skip the security-linter findings section.
 )
 echo.
 

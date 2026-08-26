@@ -13,8 +13,27 @@ psutil>=5.9.0
 # HTTP Client Library for detonation & orchestration scripting (Optional)
 requests>=2.28.0
 
-# BSON Parser for CAPE Win32 API logs (Optional)
+# BSON Parser for CAPE Win32 API logs (Optional -- but required in practice
+# for real API-call decoding; without it, capemon.dll's telemetry stream
+# can't be parsed at all)
 pymongo>=4.0.0
+
+# Screenshot capture -- both the bundled CAPEv2 analyzer's own auxiliary
+# Screenshots module AND detonator.py's own pre/post-detonation capture need
+# this for real PNG output; without it, CAPEv2's screenshot module disables
+# itself entirely and detonator.py falls back to saving a raw BMP under a
+# ".png" name (Optional, but recommended)
+Pillow>=10.0.0
+
+# Beautifies JS/JSE samples before static-analysis pattern matching in
+# tools/script_static_analysis.py -- without it, obfuscated/minified script
+# samples are scanned unformatted, which can miss indicators (Optional)
+jsbeautifier>=1.14.0
+
+# Python security linter (bandit) invoked as a subprocess against .py
+# samples in tools/script_static_analysis.py's file-inspection view
+# (Optional)
+bandit>=1.7.0
 
 # Testing & QA Framework (Optional)
 pytest>=7.0.0
