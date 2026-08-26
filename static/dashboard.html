@@ -1009,7 +1009,7 @@
             <button class="tab-btn" onclick="switchTab('tab-dropped')">📁 Dropped Artifacts <span class="tab-count" id="badgeDropCount">0</span></button>
             <button class="tab-btn" onclick="switchTab('tab-yara')">🧬 YARA / CAPE Extraction <span class="tab-count" id="badgeYaraCount">0</span></button>
             <button class="tab-btn" onclick="switchTab('tab-network')">🌐 Network Connections <span class="tab-count" id="badgeNetCount">0</span></button>
-            <button class="tab-btn" onclick="switchTab('tab-console')">💻 Execution Output</button>
+            <button class="tab-btn" onclick="switchTab('tab-console')">📜 Capemon Logs</button>
             <button class="tab-btn" onclick="switchTab('tab-shots')">📸 Screenshots <span class="tab-count" id="badgeShotsCount">0</span></button>
             <button class="tab-btn" onclick="switchTab('tab-processes')">🌲 Process Tree</button>
             <button class="tab-btn" onclick="switchTab('tab-memory')">🧠 Memory &amp; Dumps</button>
@@ -1156,13 +1156,19 @@
             </div>
         </section>
 
-        <!-- 5. Console Output Tab -->
+        <!-- 5. Capemon Logs Tab -->
         <section id="tab-console" class="tab-pane">
             <div class="card">
                 <div class="card-header">
-                    <div class="card-title">💻 Execution Standard Output (stdout / stderr)</div>
+                    <div class="card-title">📜 Capemon / Analyzer Engine Log</div>
                 </div>
-                <div class="terminal-box" id="consoleOutput">Loading console stream...</div>
+                <p style="color: var(--text-muted); font-size: 0.85rem; padding: 0 1.25rem 0.75rem;">
+                    The sample runs via injected DLL hooking, not a piped subprocess, so there's
+                    no console stdout/stderr to capture. This is analyzer.py's own internal
+                    diagnostic log instead — injection, hooking status, YARA/CAPE extraction
+                    events, and dropped-file activity as they actually happened during the run.
+                </p>
+                <div class="terminal-box" id="consoleOutput">Loading capemon engine log...</div>
             </div>
         </section>
 
@@ -1636,8 +1642,8 @@
                 netBody.innerHTML = '<tr><td colspan="6" class="empty-box">No active network connections recorded.</td></tr>';
             }
 
-            // 6. Console Output
-            let stdout = execResp.stdout || "(No stdout captured)";
+            // 6. Capemon Logs
+            let stdout = execResp.stdout || "(No capemon engine log captured)";
             if (execResp.stderr) stdout += "\n=== STDERR ===\n" + execResp.stderr;
             document.getElementById('consoleOutput').textContent = stdout;
 
