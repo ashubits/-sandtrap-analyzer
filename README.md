@@ -55,6 +55,13 @@ became fiction.
   one-click VirusTotal lookup link.
 - 🌐 **Network visibility** — connections opened by the sample and its
   children, scoped to the detonation (not full host noise).
+- 🔓 **Malware family config parsing** — decodes C2 addresses/campaign IDs
+  from the sample and any dumped/dropped artifact for five families
+  (AgentTesla, RedLine, Cobalt Strike Beacon, QakBot, AsyncRAT), ported from
+  CAPEv2's own community config parsers. See `config_parsers/` — each family
+  module documents its own decode approach and dependencies; every family is
+  tried against every candidate blob, best-effort, and a failure in one
+  never blocks another or the rest of the report.
 - 🖥️ **Cuckoo-style web dashboard** — submit a sample, watch it detonate, and
   browse the full report (API calls, dropped files, memory strings, process
   tree, screenshots) in your browser.

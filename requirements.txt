@@ -37,3 +37,12 @@ bandit>=1.7.0
 
 # Testing & QA Framework (Optional)
 pytest>=7.0.0
+
+# Malware family config-parsing (config_parsers/) -- ported from CAPEv2's
+# community parsers to decode C2 addresses/keys from CobaltStrikeBeacon and
+# QakBot PE dumps (pefile) and AsyncRAT/RedLine .NET binaries (dnfile,
+# pycryptodomex for AES/RC4). Each family module degrades to a no-op when its
+# import is missing rather than breaking the rest of detonation (Optional)
+pefile>=2023.2.7
+dnfile>=0.15.0
+pycryptodomex>=3.19.0

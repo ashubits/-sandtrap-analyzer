@@ -24,6 +24,7 @@ from utils.system_info import get_system_summary
 from monitors.process_monitor import get_running_processes
 from monitors.file_monitor import get_workspace_files
 from monitors.network_monitor import get_active_connections
+import config_parsers
 
 try:
     import bson
@@ -67,6 +68,13 @@ def calculate_hashes(fpath: str) -> dict:
         }
     except Exception:
         return {"md5": "--", "sha256": "--", "size": size, "vt_url": "#"}
+
+def _read_file_bytes(fpath: str) -> bytes:
+    try:
+        with open(fpath, "rb") as f:
+            return f.read()
+    except Exception:
+        return b""
 
 def json_safe(obj, _max_bytes: int = 256):
     """
@@ -1530,6 +1538,21 @@ watchdownloads = False
                     "path": fpath
                 })
 
+        # Run malware-family config parsers (config_parsers/) against the
+        # sample plus every dumped/dropped artifact from this run. CAPE's own
+        # native YARA hits above only say a rule matched, not what the C2/key
+        # values are -- these parsers do the actual decode. Every family
+        # parser is tried against every candidate (see config_parsers/
+        # __init__.py for why: no working yara-python build to route by
+        # family first), and each guards its own failures, so this can't
+        # break report generation even on garbage/unsupported input.
+        config_candidates = [(sample_name, _read_file_bytes(target_sample_path))]
+        for d in dropped_artifacts:
+            config_candidates.append((d["name"], _read_file_bytes(d["path"])))
+        for y in yara_matches:
+            config_candidates.append((y["storage_name"], _read_file_bytes(y["path"])))
+        malware_configs = config_parsers.extract_configs(config_candidates)
+
         # Calculate sample hash
         sample_hashes = calculate_hashes(target_sample_path)
         sample_md5 = sample_hashes.get("md5", "--")
@@ -1596,6 +1619,13 @@ watchdownloads = False
             # confirmed YARA rule hit on each one; check each entry's metadata.
             "yara_matches": yara_matches,
             "yara_matches_count": len(yara_matches),
+            # Decoded C2/campaign data from config_parsers/ -- see the
+            # comment above config_candidates' construction. Distinct from
+            # yara_matches: a YARA hit says a rule fired, this says what the
+            # sample's actual C2/config values are (when a parser could
+            # decode them).
+            "malware_configs": malware_configs,
+            "malware_configs_count": len(malware_configs),
             "logs_files": os.listdir(logs_dir) if os.path.exists(logs_dir) else [],
             "shots_files": os.listdir(shots_dir) if os.path.exists(shots_dir) else [],
             "memory_files": os.listdir(memory_dir) if os.path.exists(memory_dir) else [],
