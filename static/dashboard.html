@@ -1062,7 +1062,7 @@
             <button class="tab-btn active" onclick="switchTab('tab-api')">⚡ Win32 API Calls <span class="tab-count" id="badgeAPICount">0</span></button>
             <button class="tab-btn" id="tabBtnInspection" onclick="switchTab('tab-inspection')">🧩 File Inspection</button>
             <button class="tab-btn" onclick="switchTab('tab-dropped')">📁 Dropped Artifacts <span class="tab-count" id="badgeDropCount">0</span></button>
-            <button class="tab-btn" onclick="switchTab('tab-yara')">🧬 YARA / CAPE Extraction <span class="tab-count" id="badgeYaraCount">0</span></button>
+            <button class="tab-btn" onclick="switchTab('tab-yara')">🧬 YARA / CAPE Extraction <span class="tab-count" id="badgeYaraCount">0</span><span class="tab-count" id="badgeConfigCount" style="background: var(--accent-orange); margin-left: 4px;" title="Decoded malware family configs">0</span></button>
             <button class="tab-btn" onclick="switchTab('tab-network')">🌐 Network Connections <span class="tab-count" id="badgeNetCount">0</span></button>
             <button class="tab-btn" onclick="switchTab('tab-console')">📜 Capemon Logs</button>
             <button class="tab-btn" onclick="switchTab('tab-shots')">📸 Screenshots <span class="tab-count" id="badgeShotsCount">0</span></button>
@@ -1180,6 +1180,33 @@
                         </thead>
                         <tbody id="yaraTableBody">
                             <tr><td colspan="5" class="empty-box">No CAPE extraction output for this run.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 1rem;">
+                <div class="card-header">
+                    <div class="card-title">🔓 Decoded Malware Family Configs</div>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.85rem; padding: 0 1.25rem 0.75rem;">
+                    Config parsers (config_parsers/ — AgentTesla, RedLine, Cobalt Strike Beacon,
+                    QakBot, AsyncRAT) run against the sample and every dumped/dropped artifact
+                    from this run. Unlike the CAPE table above, a row here means a parser
+                    actually decoded C2/campaign data, not just that a YARA rule fired.
+                </p>
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Family</th>
+                                <th>Source</th>
+                                <th>C2</th>
+                                <th>Raw Config</th>
+                            </tr>
+                        </thead>
+                        <tbody id="configTableBody">
+                            <tr><td colspan="4" class="empty-box">No malware family config decoded for this run.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1668,6 +1695,31 @@
                 });
             } else {
                 yaraBody.innerHTML = '<tr><td colspan="5" class="empty-box">No CAPE extraction output for this run.</td></tr>';
+            }
+
+            // 4c. Decoded Malware Family Configs
+            const configBody = document.getElementById('configTableBody');
+            configBody.innerHTML = '';
+            const malwareConfigs = report.malware_configs || [];
+            document.getElementById('badgeConfigCount').textContent = malwareConfigs.length;
+
+            if (malwareConfigs.length > 0) {
+                malwareConfigs.forEach(item => {
+                    const cfg = item.config || {};
+                    const c2Text = (cfg.c2 && cfg.c2.length) ? cfg.c2.join(', ') : '--';
+                    const rawText = cfg.raw ? JSON.stringify(cfg.raw) : '--';
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><span class="badge-cat cat-process">${item.family || '--'}</span></td>
+                        <td style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); word-break: break-all;">${item.source || '--'}</td>
+                        <td style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent-orange); word-break: break-all;">${c2Text}</td>
+                        <td style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); max-width: 420px; word-break: break-all;">${rawText}</td>
+                    `;
+                    configBody.appendChild(tr);
+                });
+            } else {
+                configBody.innerHTML = '<tr><td colspan="4" class="empty-box">No malware family config decoded for this run.</td></tr>';
             }
 
             // 5. Network Connections Table with VirusTotal
