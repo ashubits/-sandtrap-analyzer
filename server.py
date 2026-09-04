@@ -14,6 +14,7 @@ import urllib.parse
 import shutil
 import base64
 import hashlib
+import mimetypes
 from config import BASE_DIR, LOG_DIR, WORKSPACE_DIR, REPORTS_DIR
 from utils.logger import logger
 from utils.system_info import get_system_summary
@@ -408,8 +409,13 @@ class AgentHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     break
 
             if img_path:
-                mime = "image/png" if img_path.endswith(".png") else "image/bmp"
-                self._send_file(img_path, mime)
+                # CAPE's native Screenshots module saves .jpg, detonator.py's own
+                # pre/post capture saves .png (or, if Pillow isn't installed, a
+                # raw .bmp under a ".png" name -- see requirements.txt) -- guessing
+                # from the real extension instead of a two-way png/bmp guess is what
+                # actually serves .jpg correctly instead of mislabeling it image/bmp.
+                mime, _ = mimetypes.guess_type(img_path)
+                self._send_file(img_path, mime or "application/octet-stream")
             else:
                 self._send_json({"error": "Screenshot not found"}, 404)
             return
